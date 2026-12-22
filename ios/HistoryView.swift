@@ -148,11 +148,11 @@ private struct StepChartView: View {
             let bottom: CGFloat = 22
             let count = max(values.count, 2)
 
-            func x(_ i: Int) -> CGFloat {
+            let x = { (i: Int) -> CGFloat in
                 left + CGFloat(i) / CGFloat(count - 1) * (w - left - right)
             }
 
-            func y(_ v: Double) -> CGFloat {
+            let y = { (v: Double) -> CGFloat in
                 top + CGFloat((upper - v) / (upper - lower)) * (h - top - bottom)
             }
 

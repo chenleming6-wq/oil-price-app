@@ -57,6 +57,18 @@ enum SampleData {
     static let periods = ["近一周", "近一月", "近三月", "近半年", "近一年"]
     static let periodCounts: [String: Int] = ["近一周":2, "近一月":4, "近三月":7, "近半年":13, "近一年":24]
 
+    /// 星期只依赖固定日期表，预计算一次，避免每次生成轮次时反复创建 DateFormatter
+    private static let weekdays: [String] = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        let names = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"]
+        return historyDates.map { date in
+            guard let d = formatter.date(from: date) else { return "" }
+            let index = Calendar.current.component(.weekday, from: d) - 1
+            return names[max(0, min(6, index))]
+        }
+    }()
+
     private static func makeRegion(_ name: String, p92: Double, p95: Double, p98: Double, p0: Double, history: [[Double]]) -> RegionPrices {
         RegionPrices(
             name: name,
@@ -127,9 +139,7 @@ enum SampleData {
     static func rounds(for region: RegionPrices) -> [AdjustmentRound] {
         let h = region.history
         var result: [AdjustmentRound] = []
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let weekdays = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"]
+        result.reserveCapacity(max(0, h.count - 1))
 
         for i in 1..<h.count {
             let prev = h[i-1]
@@ -139,11 +149,7 @@ enum SampleData {
             let status: AdjustStatus = d92 > 0.001 ? .up : (d92 < -0.001 ? .down : .flat)
             let parts = historyDates[i].split(separator: "-")
             let date = "\(parts[0])年\(parts[1])月\(parts[2])日"
-            var weekday = ""
-            if let d = formatter.date(from: historyDates[i]) {
-                let index = Calendar.current.component(.weekday, from: d) - 1
-                weekday = weekdays[max(0, min(6, index))]
-            }
+            let weekday = i < weekdays.count ? weekdays[i] : ""
             let reason = status == .flat
                 ? "调价金额每吨不足50元，本次汽、柴油价格不作调整，未调金额纳入下次调价时累加或冲抵。"
                 : "根据国际市场油价变化情况，国内汽、柴油价格按机制调整，各省最高零售价相应变化。"

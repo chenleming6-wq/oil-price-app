@@ -28,7 +28,7 @@ struct PriceHomeView: View {
     @State private var refreshStatus: RefreshStatus = .idle
     @State private var refreshTime = ""
     @State private var hud: HUDMessage?
-    @State private var forecastText = "2026年12月10日国内成品油价格不作调整，未调金额纳入下次调价时累加或冲抵。下一个调价窗口为 \(AdjustCalendar.nextAdjustText())，实际结果以国家发改委公告为准。"
+    @State private var forecastText = "12月24日24时调价窗口预计下调：汽油每吨约降300元、柴油约降290元，折合92号汽油约降0.24元/升。点击查看预测详情，最终以国家发改委公告为准。"
     @State private var refreshGeneration = 0
 
     /// 默认地区（手动选择后持久化）
@@ -581,8 +581,8 @@ private struct DetailView: View {
                     Text("说明").font(.system(size: 14, weight: .semibold))
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("· 本轮价格生效时间：2026-11-27 00:00（12月10日不作调整）")
-                    Text("· 数据来源：国家发改委调价公告 / 搜油价 soyoujia.cn（2026-12-11 更新）")
+                    Text("· 本轮价格生效时间：2026-11-26 24:00（12月10日24时搁浅不作调整）")
+                    Text("· 数据来源：国家发改委调价公告 / 搜油价 soyoujia.cn（实时刷新以接口返回为准）")
                     Text("· 实际价格以加油站公示价格为准")
                     Text("· 油价调整周期为 10 个工作日")
                 }

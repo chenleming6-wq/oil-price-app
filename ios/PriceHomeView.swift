@@ -368,27 +368,33 @@ private struct HeroCard: View {
                 .padding(.top, 16)
 
             Button(action: onNext) {
-                HStack(spacing: 5) {
-                    Image(systemName: "calendar")
-                        .font(.system(size: 12))
-                    Text("下次调价: ")
-                    Text(region.nextAdjust).fontWeight(.semibold)
-                    Text("· 剩余 \(region.remainDays) 天")
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12))
+                // 整个下半区域（下次调价行 + 说明/数据来源文字）都可点击，统一进入调价预测页
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "calendar")
+                            .font(.system(size: 12))
+                        Text("下次调价: ")
+                        Text(region.nextAdjust).fontWeight(.semibold)
+                        Text("· 剩余 \(region.remainDays) 天")
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12))
+                    }
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white)
+                    .padding(.top, 12)
+
+                    Text(forecastText)
+                        .font(.system(size: 11))
+                        .lineSpacing(4)
+                        .foregroundStyle(.white.opacity(0.92))
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 7)
                 }
-                .font(.system(size: 12))
-                .foregroundStyle(.white)
-                .padding(.top, 12)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-
-            Text(forecastText)
-                .font(.system(size: 11))
-                .lineSpacing(4)
-                .foregroundStyle(.white.opacity(0.92))
-                .padding(.top, 7)
         }
         .padding(18)
         .background(

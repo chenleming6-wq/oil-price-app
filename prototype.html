@@ -115,7 +115,7 @@
   }
   .next-row .grow{flex:1}
   .next-row .chev{opacity:.85}
-  .forecast-text{font-size:11px;line-height:1.65;color:rgba(255,255,255,.92);margin-top:7px}
+  .forecast-text{font-size:11px;line-height:1.65;color:rgba(255,255,255,.92);margin-top:7px;cursor:pointer}
 
   .tabs{display:flex;margin:18px 16px 0;border-bottom:1px solid var(--line)}
   .tab{flex:1;background:none;border:0;color:var(--sub);font-size:15px;padding:0 0 12px;position:relative;cursor:pointer}
@@ -1252,7 +1252,9 @@
     fetchLatest(false);
   }));
 
+  // 首页 Hero 下半区域整块可点：下次调价行 + 说明文字都进入调价预测页
   $("#nextAdjust").addEventListener("click",()=>showScreen("forecast"));
+  $("#forecastText").addEventListener("click",()=>showScreen("forecast"));
   $("#forecastBack").addEventListener("click",()=>showScreen("price"));
   $("#backBtn").addEventListener("click",()=>showScreen("search"));
 

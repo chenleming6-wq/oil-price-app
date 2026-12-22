@@ -211,6 +211,15 @@
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
+  .modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;display:none;align-items:center;justify-content:center}
+  .modal-mask.show{display:flex}
+  .modal{width:300px;max-width:84%;background:#1c1c1e;border:1px solid #3a3a3c;border-radius:20px;padding:26px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+  .modal-logo{width:64px;height:64px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(145deg,#ffb23e,#f08a1d);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;color:#fff}
+  .modal-title{font-size:16px;font-weight:600;color:#fff;margin-bottom:6px}
+  .modal-version{font-size:12px;color:var(--orange-2);margin-bottom:16px}
+  .modal-text{font-size:13px;color:var(--sub);line-height:1.7}
+  .modal-btn{margin-top:20px;width:100%;padding:11px;border:0;border-radius:12px;background:var(--orange-2);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+
   @media (max-width:520px){
     .stage{padding:0;width:100%}
     .preview-label,.switcher,.hint{display:none}
@@ -393,9 +402,17 @@
 </div>
 
 <div class="menu" id="moreMenu">
-  <button data-act="share">分享当前油价</button>
-  <button data-act="feedback">意见反馈</button>
-  <button data-act="about">关于本应用</button>
+  <button data-act="version">版本说明</button>
+</div>
+
+<div class="modal-mask" id="versionModal">
+  <div class="modal">
+    <div class="modal-logo">油</div>
+    <div class="modal-title">油价查询</div>
+    <div class="modal-version">版本 1.0</div>
+    <div class="modal-text">由陈乐明设计开发，仅供自用</div>
+    <button class="modal-btn" id="versionClose">知道了</button>
+  </div>
 </div>
 
 <div class="menu" id="filterMenu">
@@ -520,8 +537,7 @@
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),1800);
   }
 
-  const API_BASE = "https://v1.apizero.cn/api/oil-price-forecast";
-  const PRICE_KEYS = {"92号汽油":"92","95号汽油":"95","98号汽油":"98","0号柴油":"0"};
+  const API_BASE = "https://api.qqsuu.cn/api/dm-oilprice";
   let fetching = false;
 
   async function fetchJson(params){
@@ -547,34 +563,25 @@
     fetching = true;
     if(!silent) toast("正在获取最新数据…");
     try{
-      const priceRes = await fetchJson({action:"price",province:region});
-      if(priceRes.code===0 && priceRes.data && priceRes.data.prices){
+      const res = await fetchJson({prov:region});
+      if(res.code===200 && res.data){
+        const d = res.data;
         const r = REGIONS[region];
         const last = r.history.length-1;
-        Object.keys(priceRes.data.prices).forEach(name=>{
-          const key = PRICE_KEYS[name];
-          const val = parsePrice(priceRes.data.prices[name]);
-          if(key && val!==null){
+        const map = {"92":d.p92,"95":d.p95,"98":d.p98,"0":d.p0};
+        Object.keys(map).forEach(key=>{
+          const val = parsePrice(map[key]);
+          if(val!==null && val>0){
             r["p"+key]=val;
             const idx={"92":0,"95":1,"98":2,"0":3}[key];
             r.history[last][idx]=val;
           }
         });
-        const next = priceRes.data.next_adjustment||"";
-        const m = next.match(/(\d{1,2})月(\d{1,2})日(\d{1,2})时/);
-        if(m) r.next = `${m[1]}月${m[2]}日 ${m[3]}:00`;
         const now = new Date();
         $("#updateTime").textContent = "实时获取: "+now.toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
-      }
-
-      const fcRes = await fetchJson({action:"forecast"});
-      if(fcRes.code===0 && fcRes.data){
-        const d=fcRes.data;
-        const p=d.prediction||{};
-        if(typeof d.days_remaining==="number") REGIONS[region].days=d.days_remaining;
         const textEl=$("#forecastText");
-        if(textEl){
-          textEl.textContent = `最新预测：${p.direction||"未知"} ${p.direction_emoji||""}，预计每吨 ${p.estimated_change_per_ton||0} 元、每升 ${p.estimated_change_per_liter||0} 元。${p.analysis||""}（来源：ApiZero 实时数据）`;
+        if(textEl && d.time){
+          textEl.textContent = `数据时间：${d.time}。价格来源：qqsuu 公开油价接口，实际价格以加油站公示为准。`;
         }
       }
       renderPrices();
@@ -746,9 +753,11 @@
     $("#moreMenu").classList.toggle("show");
   });
   $$("#moreMenu button").forEach(b=>b.addEventListener("click",()=>{
-    const map={share:"已复制油价分享文案",feedback:"感谢反馈，我们会持续优化",about:"油价查询 · 参考原型 v1.0"};
-    toast(map[b.dataset.act]);hideMenus();
+    hideMenus();
+    if(b.dataset.act==="version") $("#versionModal").classList.add("show");
   }));
+  $("#versionClose").addEventListener("click",()=>$("#versionModal").classList.remove("show"));
+  $("#versionModal").addEventListener("click",e=>{ if(e.target.id==="versionModal") e.currentTarget.classList.remove("show"); });
 
   $("#filterBtn").addEventListener("click",e=>{
     positionMenu($("#filterMenu"),e.currentTarget);

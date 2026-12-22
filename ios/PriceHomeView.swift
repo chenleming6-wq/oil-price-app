@@ -28,7 +28,7 @@ struct PriceHomeView: View {
     @State private var refreshStatus: RefreshStatus = .idle
     @State private var refreshTime = ""
     @State private var hud: HUDMessage?
-    @State private var forecastText = "2026年12月10日国内成品油价格不作调整，未调金额纳入下次调价时累加或冲抵。下一个调价窗口为 12月24日 24:00，实际结果以国家发改委公告为准。"
+    @State private var forecastText = "2026年12月10日国内成品油价格不作调整，未调金额纳入下次调价时累加或冲抵。下一个调价窗口为 \(AdjustCalendar.nextAdjustText())，实际结果以国家发改委公告为准。"
     @State private var refreshGeneration = 0
 
     /// 默认地区（手动选择后持久化）
@@ -242,12 +242,14 @@ struct PriceHomeView: View {
             let formatter = DateFormatter()
             formatter.dateFormat = "HH:mm"
             refreshTime = formatter.string(from: Date())
+            // 调价窗口与剩余天数按当前日期实时计算，刷新时同步更新
+            let schedule = AdjustCalendar.current()
             region = RegionPrices(
                 name: region.name,
                 prices: newPrices,
                 updateDate: "实时获取 " + refreshTime,
-                nextAdjust: region.nextAdjust,
-                remainDays: region.remainDays,
+                nextAdjust: schedule.nextAdjust,
+                remainDays: schedule.remainDays,
                 history: newHistory
             )
             refreshStatus = .success
@@ -377,6 +379,11 @@ private struct HeroCard: View {
     let onLocate: () -> Void
     let onNext: () -> Void
 
+    /// 每次渲染按当前日期实时取值：刷新/切换地区/跨天后都会显示正确的调价窗口与剩余天数
+    private var schedule: (nextAdjust: String, remainDays: Int) {
+        AdjustCalendar.current()
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
@@ -481,8 +488,8 @@ private struct HeroCard: View {
                         Image(systemName: "calendar")
                             .font(.system(size: 12))
                         Text("下次调价: ")
-                        Text(region.nextAdjust).fontWeight(.semibold)
-                        Text("· 剩余 \(region.remainDays) 天")
+                        Text(schedule.nextAdjust).fontWeight(.semibold)
+                        Text(schedule.remainDays > 0 ? "· 剩余 \(schedule.remainDays) 天" : "· 今晚 24:00 调价")
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
                             .font(.system(size: 12))

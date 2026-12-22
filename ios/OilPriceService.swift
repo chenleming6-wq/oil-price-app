@@ -29,7 +29,7 @@ enum OilPriceService {
         guard let url = components.url else { throw URLError(.badURL) }
 
         var request = URLRequest(url: url)
-        request.timeoutInterval = 20
+        request.timeoutInterval = 10
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("OilPriceApp/1.0", forHTTPHeaderField: "User-Agent")
         // 每次都取实时数据，不用本地缓存

@@ -193,7 +193,7 @@ private struct StepChartView: View {
                         path.addLine(to: CGPoint(x: x(i), y: y(values[i])))
                     }
                 }
-                .stroke(AppColor.orangeLight, lineWidth: 2.4, lineCap: .round, lineJoin: .round)
+                .stroke(AppColor.orangeLight, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
 
                 Text(rawMax.priceText)
                     .font(.system(size: 10, weight: .bold))

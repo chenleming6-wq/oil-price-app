@@ -80,6 +80,8 @@ struct NearbyStationsView: View {
     @State private var usingSample = false
     @State private var sampleNotice = ""
     @State private var lastSearchLocation: CLLocation?
+    @State private var isRefreshing = false
+    @State private var hud: HUDMessage?
 
     private let radiusOptions: [Double] = [3, 5, 10]
 
@@ -110,7 +112,16 @@ struct NearbyStationsView: View {
                     .padding(.top, 8)
                     .padding(.bottom, 30)
                 }
+                .compatRefreshable {
+                    await refreshStations()
+                }
+
+                if let hud {
+                    NearbyHUDView(message: hud)
+                        .transition(.opacity.combined(with: .scale(scale: 0.92)))
+                }
             }
+            .compatAnimation(.spring(response: 0.28, dampingFraction: 0.82), value: hud)
             .navigationTitle("附近油站")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -238,48 +249,96 @@ struct NearbyStationsView: View {
         .padding(.horizontal, 4)
     }
 
-    /// 用 MapKit 检索当前位置半径内的加油站
+    /// 用 MapKit 检索当前位置半径内的加油站（首次进入 / 切换半径 / 定位更新时调用）
     private func search(around location: CLLocation) {
         isLoading = true
         let radius = radiusKM
+        Task { @MainActor in
+            let ok = await runSearch(location: location, radius: radius)
+            isLoading = false
+            if ok {
+                lastSearchLocation = location
+            } else {
+                useSampleStations(message: "附近 \(Int(radius)) 公里内未搜到油站，已显示示例油站")
+            }
+        }
+    }
+
+    /// 下拉刷新：重新定位并重新检索附近油站，显示成功/失败 HUD
+    @MainActor
+    private func refreshStations() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        if stations.isEmpty { isLoading = true }
+        var loc = locationService.location
+        if loc == nil {
+            loc = await waitForLocation(timeout: 8)
+        }
+        var ok = false
+        if let loc = loc {
+            ok = await runSearch(location: loc, radius: radiusKM)
+            if ok { lastSearchLocation = loc }
+        }
+        isLoading = false
+        isRefreshing = false
+        if !ok && stations.isEmpty {
+            useSampleStations(message: loc == nil ? "定位失败，已显示示例油站" : "附近 \(Int(radiusKM)) 公里内未搜到油站，已显示示例油站")
+        }
+        presentHUD(ok)
+    }
+
+    /// 等待定位服务返回坐标；超时或权限被拒返回 nil
+    @MainActor
+    private func waitForLocation(timeout: TimeInterval) async -> CLLocation? {
+        if let loc = locationService.location { return loc }
+        locationService.locate()
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if locationService.status == .denied || locationService.status == .restricted { return nil }
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            if let loc = locationService.location { return loc }
+        }
+        return locationService.location
+    }
+
+    /// 调用 MKLocalSearch 并按距离排序；成功更新列表返回 true，失败返回 false（保留现有列表）
+    @MainActor
+    private func runSearch(location: CLLocation, radius: Double) async -> Bool {
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = "加油站"
         request.region = MKCoordinateRegion(center: location.coordinate,
                                             latitudinalMeters: radius * 2000,
                                             longitudinalMeters: radius * 2000)
         let search = MKLocalSearch(request: request)
-        search.start { response, error in
-            DispatchQueue.main.async {
-                isLoading = false
-                guard let response = response, error == nil else {
-                    useSampleStations(message: "附近油站搜索失败，已显示示例油站")
-                    return
-                }
-                let maxDistance = radius * 1000
-                var result: [GasStation] = []
-                for item in response.mapItems {
-                    let coordinate = item.placemark.coordinate
-                    let itemLocation = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
-                    let distance = location.distance(from: itemLocation)
-                    guard distance <= maxDistance else { continue }
-                    let name = item.name ?? "加油站"
-                    let address = item.placemark.title ?? ""
-                    let key = "\(coordinate.latitude),\(coordinate.longitude)-\(name)"
-                    result.append(GasStation(id: key,
-                                             name: name,
-                                             address: address,
-                                             phone: item.phoneNumber,
-                                             distance: distance,
-                                             latitude: coordinate.latitude,
-                                             longitude: coordinate.longitude))
-                }
-                result.sort { $0.distance < $1.distance }
-                if result.isEmpty {
-                    useSampleStations(message: "附近 \(Int(radius)) 公里内未搜到油站，已显示示例油站")
-                } else {
-                    usingSample = false
-                    sampleNotice = ""
-                    stations = Array(result.prefix(30))
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            search.start { response, error in
+                DispatchQueue.main.async {
+                    guard let response = response, error == nil else {
+                        continuation.resume(returning: false)
+                        return
+                    }
+                    let maxDistance = radius * 1000
+                    var result: [GasStation] = []
+                    for item in response.mapItems {
+                        let coordinate = item.placemark.coordinate
+                        let itemLocation = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+                        let distance = location.distance(from: itemLocation)
+                        guard distance <= maxDistance else { continue }
+                        let name = item.name ?? "加油站"
+                        let address = item.placemark.title ?? ""
+                        let key = "\(coordinate.latitude),\(coordinate.longitude)-\(name)"
+                        result.append(GasStation(id: key, name: name, address: address, phone: item.phoneNumber,
+                                                 distance: distance, latitude: coordinate.latitude, longitude: coordinate.longitude))
+                    }
+                    result.sort { $0.distance < $1.distance }
+                    if result.isEmpty {
+                        continuation.resume(returning: false)
+                    } else {
+                        self.usingSample = false
+                        self.sampleNotice = ""
+                        self.stations = Array(result.prefix(30))
+                        continuation.resume(returning: true)
+                    }
                 }
             }
         }
@@ -292,6 +351,19 @@ struct NearbyStationsView: View {
             locationService.locate()
             if locationService.status == .denied || locationService.status == .restricted {
                 useSampleStations(message: "未开启定位权限，已显示示例油站")
+            }
+        }
+    }
+
+    /// 刷新结果 HUD，1.6 秒后自动消失
+    @MainActor
+    private func presentHUD(_ success: Bool) {
+        let msg = HUDMessage(success: success, text: success ? "刷新成功" : "刷新失败")
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) { hud = msg }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_600_000_000)
+            if hud?.id == msg.id {
+                withAnimation(.easeOut(duration: 0.2)) { hud = nil }
             }
         }
     }
@@ -441,5 +513,32 @@ private struct StationCard: View {
             MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
         ]
         _ = item.openInMaps(launchOptions: options)
+    }
+}
+
+/// 附近油站刷新 HUD：黑色圆角底 + 白色圆形对勾/叉 + 文案（与首页/预测页一致）
+private struct NearbyHUDView: View {
+    let message: HUDMessage
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: message.success ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .font(.system(size: 44, weight: .regular))
+                .foregroundColor(.white)
+            Text(message.text)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.vertical, 24)
+        .padding(.horizontal, 34)
+        .background(Color.black.opacity(0.86))
+        .cornerRadius(20)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+        )
+        .shadow(color: Color.black.opacity(0.45), radius: 18, y: 8)
+        .padding(.horizontal, 30)
     }
 }

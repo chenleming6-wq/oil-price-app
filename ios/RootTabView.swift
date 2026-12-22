@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 底部 Tab：首页 / 附近油站 / 设置
+/// 底部 Tab：首页 / 全国油价 / 附近油站 / 设置
 struct RootTabView: View {
     var body: some View {
         TabView {
@@ -8,6 +8,13 @@ struct RootTabView: View {
                 .tabItem {
                     Label("首页", systemImage: "house.fill")
                 }
+
+            NavigationStack {
+                NationalSearchView()
+            }
+            .tabItem {
+                Label("全国油价", systemImage: "magnifyingglass")
+            }
 
             NearbyStationsView()
                 .tabItem {

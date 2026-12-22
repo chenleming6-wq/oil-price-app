@@ -5,7 +5,7 @@ import SwiftUI
 struct OilPriceApp: App {
     var body: some Scene {
         WindowGroup {
-            PriceHomeView()
+            RootTabView()
                 .preferredColorScheme(.dark)
         }
     }

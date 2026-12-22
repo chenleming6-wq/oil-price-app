@@ -72,6 +72,7 @@ enum RegionCatalog {
             history.append(line)
         }
 
+        let schedule = AdjustCalendar.current()
         return RegionPrices(
             name: row.region,
             prices: [
@@ -81,8 +82,8 @@ enum RegionCatalog {
                 FuelPrice(key: "0", name: "0号柴油", price: row.p0)
             ],
             updateDate: row.date,
-            nextAdjust: "12月24日 24:00",
-            remainDays: 2,
+            nextAdjust: schedule.nextAdjust,
+            remainDays: schedule.remainDays,
             history: history
         )
     }

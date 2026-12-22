@@ -83,13 +83,14 @@ struct PriceHomeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button {
-                        // 首页返回占位
+                    NavigationLink {
+                        NationalSearchView()
                     } label: {
-                        Image(systemName: "chevron.left")
-                            .foregroundStyle(.blue)
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(AppColor.orange)
                             .font(.system(size: 17, weight: .semibold))
                     }
+                    .accessibilityLabel("搜索全国油价")
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
@@ -135,19 +136,14 @@ struct PriceHomeView: View {
     private func refresh(showHUD: Bool = false) async {
         refreshStatus = .loading
         do {
-            let response = try await OilPriceService.fetchPrice(province: region.name)
-            guard let prices = response.data else {
-                refreshStatus = .failure
-                forecastText = "获取最新数据失败，已显示最近一次数据。"
-                if showHUD { presentHUD(success: false) }
-                return
-            }
+            // 自动换源：QQSUU 主源失败时依次尝试 xxapi / 金投网备用源
+            let quote = try await OilPriceService.fetchPrice(province: region.name)
 
             let keyToValue: [String: Double?] = [
-                "92": Self.parsePrice(prices.p92 ?? ""),
-                "95": Self.parsePrice(prices.p95 ?? ""),
-                "98": Self.parsePrice(prices.p98 ?? ""),
-                "0": Self.parsePrice(prices.p0 ?? "")
+                "92": quote.p92,
+                "95": quote.p95,
+                "98": quote.p98,
+                "0": quote.p0
             ]
 
             let newPrices = region.prices.map { item -> FuelPrice in
@@ -176,14 +172,16 @@ struct PriceHomeView: View {
             )
             refreshStatus = .success
 
-            if let time = prices.time, !time.isEmpty {
-                forecastText = "数据时间：\(time)。价格来源：qqsuu 公开油价接口，实际价格以加油站公示为准。"
+            if let time = quote.time, !time.isEmpty {
+                forecastText = "数据时间：\(time)。价格来源：\(quote.source)，实际价格以加油站公示为准。"
+            } else if let date = quote.date, !date.isEmpty {
+                forecastText = "数据日期：\(date)。价格来源：\(quote.source)，实际价格以加油站公示为准。"
             }
             if showHUD { presentHUD(success: true) }
         } catch {
             refreshStatus = .failure
             // 显示具体失败原因，便于定位（超时/无网络/服务器错误等）
-            let reason = Self.describe(error)
+            let reason = OilPriceService.describe(error)
             forecastText = "获取最新数据失败（\(reason)），已显示最近一次数据。"
             if showHUD { presentHUD(success: false) }
         }

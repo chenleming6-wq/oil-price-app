@@ -565,6 +565,7 @@
           <input class="near-search" id="nearSearch" placeholder="搜索油站名称或地址" />
         </div>
         <div id="stationList"></div>
+        <div style="text-align:center;font-size:10px;color:#6e6e73;margin-top:10px">下拉刷新附近油站</div>
         <div style="height:20px"></div>
       </section>
 
@@ -1096,9 +1097,23 @@
     throw new Error(failures.join("；"));
   }
 
+  let nearbyRefreshing=false;
+  function refreshNearby(silent){
+    if(nearbyRefreshing) return;
+    nearbyRefreshing=true;
+    if(!silent) toast("正在刷新附近油站…");
+    setTimeout(()=>{
+      nearbyRefreshing=false;
+      renderStations();
+      if(!silent){ toast("附近油站已刷新"); showHud(true,"刷新成功"); }
+    },600);
+  }
+
   function refreshActive(silent){
     const onSearch=$("#screen-search")&&$("#screen-search").classList.contains("active");
+    const onNearby=$("#screen-nearby")&&$("#screen-nearby").classList.contains("active");
     if(onSearch) fetchNational(silent);
+    else if(onNearby) refreshNearby(silent);
     else fetchLatest(silent);
   }
 

@@ -24,6 +24,10 @@ targets:
         CFBundleName: OilPriceApp
         LSRequiresIPhoneOS: true
         NSLocationWhenInUseUsageDescription: 用于查找您附近的加油站并计算距离
+        # 允许检测/拉起高德地图 App 进行导航
+        LSApplicationQueriesSchemes:
+          - iosamap
+          - amapuri
         UIRequiredDeviceCapabilities:
           - arm64
         UISupportedInterfaceOrientations:

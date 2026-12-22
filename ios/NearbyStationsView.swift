@@ -84,7 +84,7 @@ struct NearbyStationsView: View {
     private let radiusOptions: [Double] = [3, 5, 10]
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
 
@@ -134,7 +134,7 @@ struct NearbyStationsView: View {
                             Text("\(Int(radiusKM))公里")
                         }
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(AppColor.orange)
+                        .foregroundColor(AppColor.orange)
                     }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -142,7 +142,7 @@ struct NearbyStationsView: View {
                         withAnimation(.easeInOut(duration: 0.2)) { showSearch.toggle() }
                     } label: {
                         Image(systemName: "magnifyingglass")
-                            .foregroundStyle(AppColor.orange)
+                            .foregroundColor(AppColor.orange)
                     }
                 }
             }
@@ -182,17 +182,16 @@ struct NearbyStationsView: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 13))
-                .foregroundStyle(AppColor.sub)
+                .foregroundColor(AppColor.sub)
             TextField("搜索油站名称或地址", text: $searchText)
                 .font(.system(size: 14))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+                .compatSearchField()
             if !searchText.isEmpty {
                 Button {
                     searchText = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(AppColor.sub)
+                        .foregroundColor(AppColor.sub)
                 }
                 .buttonStyle(.plain)
             }
@@ -208,7 +207,7 @@ struct NearbyStationsView: View {
             ProgressView()
             Text("正在查找附近油站…")
                 .font(.system(size: 13))
-                .foregroundStyle(AppColor.sub)
+                .foregroundColor(AppColor.sub)
             Spacer()
         }
         .padding(16)
@@ -218,10 +217,10 @@ struct NearbyStationsView: View {
     private func emptyCard(_ text: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "info.circle")
-                .foregroundStyle(AppColor.orangeLight)
+                .foregroundColor(AppColor.orangeLight)
             Text(text)
                 .font(.system(size: 13))
-                .foregroundStyle(AppColor.sub)
+                .foregroundColor(AppColor.sub)
             Spacer()
         }
         .padding(16)
@@ -235,7 +234,7 @@ struct NearbyStationsView: View {
             Spacer()
         }
         .font(.system(size: 12))
-        .foregroundStyle(AppColor.sub)
+        .foregroundColor(AppColor.sub)
         .padding(.horizontal, 4)
     }
 
@@ -325,25 +324,25 @@ private struct StationCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(station.name)
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundColor(.white)
                         .lineLimit(1)
                     Text("加油站")
                         .font(.system(size: 12))
-                        .foregroundStyle(AppColor.orangeLight)
+                        .foregroundColor(AppColor.orangeLight)
                 }
                 Spacer(minLength: 6)
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(distanceText)
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(AppColor.orangeLight)
+                            .foregroundColor(AppColor.orangeLight)
                         Text("距离")
                             .font(.system(size: 11))
-                            .foregroundStyle(AppColor.sub)
+                            .foregroundColor(AppColor.sub)
                     }
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(AppColor.sub)
+                        .foregroundColor(AppColor.sub)
                         .padding(.top, 3)
                 }
             }
@@ -357,7 +356,7 @@ private struct StationCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(AppColor.sub)
+            .foregroundColor(AppColor.sub)
 
             HStack(spacing: 10) {
                 if let phone = station.phone, let url = phoneURL(phone) {
@@ -369,7 +368,7 @@ private struct StationCard: View {
                             Text("电话")
                         }
                         .font(.system(size: 13))
-                        .foregroundStyle(AppColor.orangeLight)
+                        .foregroundColor(AppColor.orangeLight)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
                         .background(Color.white.opacity(0.08))
@@ -386,7 +385,7 @@ private struct StationCard: View {
                         Text("导航")
                     }
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundColor(.white)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 9)
                     .background(AppColor.orange)

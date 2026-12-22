@@ -12,6 +12,13 @@ enum RefreshStatus: Equatable {
     case failure
 }
 
+/// 刷新结果 HUD（参考截图的黑色圆角提示：白色对勾圆 + 文字）
+struct HUDMessage: Identifiable, Equatable {
+    let id = UUID()
+    let success: Bool
+    let text: String
+}
+
 struct PriceHomeView: View {
     @State private var region = SampleData.regions[0]
     @State private var tab: PriceTab = .detail
@@ -20,6 +27,7 @@ struct PriceHomeView: View {
     @State private var showVersion = false
     @State private var refreshStatus: RefreshStatus = .idle
     @State private var refreshTime = ""
+    @State private var hud: HUDMessage?
     @State private var forecastText = "2026年12月10日国内成品油价格不作调整，未调金额纳入下次调价时累加或冲抵。下一个调价窗口为 12月24日 24:00，实际结果以国家发改委公告为准。"
 
     var body: some View {
@@ -27,37 +35,49 @@ struct PriceHomeView: View {
             ZStack {
                 Color.black.ignoresSafeArea()
 
-                ScrollView {
-                    VStack(spacing: 0) {
-                        HeroCard(region: region, forecastText: forecastText,
-                                 refreshStatus: refreshStatus, refreshTime: refreshTime) {
-                            showRegionSheet = true
-                        } onNext: {
-                            showForecast = true
-                        }
+                GeometryReader { geo in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            HeroCard(region: region, forecastText: forecastText,
+                                     refreshStatus: refreshStatus, refreshTime: refreshTime) {
+                                showRegionSheet = true
+                            } onNext: {
+                                showForecast = true
+                            }
 
-                        HStack(spacing: 0) {
-                            PriceTabButton(title: "油价详情", active: tab == .detail) { tab = .detail }
-                            PriceTabButton(title: "历史走势", active: tab == .history) { tab = .history }
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.top, 16)
-                        .overlay(alignment: .bottom) {
-                            Rectangle()
-                                .frame(height: 1)
-                                .foregroundStyle(AppColor.line)
-                        }
+                            HStack(spacing: 0) {
+                                PriceTabButton(title: "油价详情", active: tab == .detail) { tab = .detail }
+                                PriceTabButton(title: "历史走势", active: tab == .history) { tab = .history }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.top, 16)
+                            .overlay(alignment: .bottom) {
+                                Rectangle()
+                                    .frame(height: 1)
+                                    .foregroundStyle(AppColor.line)
+                            }
 
-                        if tab == .detail {
-                            DetailView(region: region)
-                        } else {
-                            HistoryView(region: region)
+                            if tab == .detail {
+                                DetailView(region: region)
+                            } else {
+                                HistoryView(region: region)
+                            }
                         }
+                        .padding(.bottom, 40)
+                        // 内容不足一屏时也保持可滚动/可回弹，下拉刷新才能触发
+                        .frame(minHeight: geo.size.height + 1, alignment: .top)
                     }
-                    .padding(.bottom, 40)
+                    .refreshable { await refresh(showHUD: true) }
+                    .modifier(AlwaysBounceVertical())
                 }
-                .refreshable { await refresh() }
+
+                if let hud {
+                    RefreshHUDView(message: hud)
+                        .transition(.opacity.combined(with: .scale(scale: 0.92)))
+                        .zIndex(10)
+                }
             }
+            .animation(.spring(response: 0.28, dampingFraction: 0.82), value: hud)
             .task { await refresh() }
             .navigationTitle(region.name)
             .navigationBarTitleDisplayMode(.inline)
@@ -73,7 +93,7 @@ struct PriceHomeView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
-                        Task { await refresh() }
+                        Task { await refresh(showHUD: true) }
                     } label: {
                         Image(systemName: "arrow.clockwise")
                             .foregroundStyle(AppColor.orange)
@@ -112,13 +132,14 @@ struct PriceHomeView: View {
     }
 
     @MainActor
-    private func refresh() async {
+    private func refresh(showHUD: Bool = false) async {
         refreshStatus = .loading
         do {
             let response = try await OilPriceService.fetchPrice(province: region.name)
             guard let prices = response.data else {
                 refreshStatus = .failure
                 forecastText = "获取最新数据失败，已显示最近一次数据。"
+                if showHUD { presentHUD(success: false) }
                 return
             }
 
@@ -158,11 +179,28 @@ struct PriceHomeView: View {
             if let time = prices.time, !time.isEmpty {
                 forecastText = "数据时间：\(time)。价格来源：qqsuu 公开油价接口，实际价格以加油站公示为准。"
             }
+            if showHUD { presentHUD(success: true) }
         } catch {
             refreshStatus = .failure
             // 显示具体失败原因，便于定位（超时/无网络/服务器错误等）
             let reason = Self.describe(error)
             forecastText = "获取最新数据失败（\(reason)），已显示最近一次数据。"
+            if showHUD { presentHUD(success: false) }
+        }
+    }
+
+    /// 弹出刷新结果 HUD，1.6 秒后自动消失
+    @MainActor
+    private func presentHUD(success: Bool) {
+        let msg = HUDMessage(success: success, text: success ? "刷新成功" : "刷新失败")
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+            hud = msg
+        }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_600_000_000)
+            if hud?.id == msg.id {
+                withAnimation(.easeOut(duration: 0.2)) { hud = nil }
+            }
         }
     }
 
@@ -188,6 +226,42 @@ struct PriceHomeView: View {
     private static func parsePrice(_ raw: String) -> Double? {
         let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return Double(cleaned)
+    }
+}
+
+/// 内容不足一屏时也允许回弹，保证 `.refreshable` 下拉手势可触发（iOS 16.4+）
+private struct AlwaysBounceVertical: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content.scrollBounceBehavior(.always, axes: .vertical)
+        } else {
+            content
+        }
+    }
+}
+
+/// 黑色圆角 HUD：白色圆形对勾/叉 + 提示文字（参考设计稿）
+private struct RefreshHUDView: View {
+    let message: HUDMessage
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: message.success ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .font(.system(size: 48, weight: .regular))
+                .foregroundStyle(.white)
+            Text(message.text)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.white)
+        }
+        .padding(.vertical, 26)
+        .padding(.horizontal, 46)
+        .background(Color.black.opacity(0.86))
+        .cornerRadius(20)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+        )
+        .shadow(color: Color.black.opacity(0.45), radius: 18, y: 8)
     }
 }
 

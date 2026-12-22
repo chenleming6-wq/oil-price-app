@@ -534,7 +534,7 @@
           <div class="set-div"></div>
           <div class="set-row"><span class="ic">↻</span><div><div class="t">刷新方式</div><div class="v">每次打开、下拉或点击刷新都获取最新数据</div></div></div>
           <div class="set-div"></div>
-          <div class="set-row"><span class="ic">◎</span><div><div class="t">附近油站</div><div class="v">系统地图检索附近加油站</div></div></div>
+          <div class="set-row"><span class="ic">◎</span><div><div class="t">附近油站</div><div class="v">系统地图检索附近加油站，导航优先使用高德地图</div></div></div>
         </div>
         <div style="text-align:center;font-size:12px;color:var(--sub);margin-top:16px">由陈乐明设计开发，仅供自用</div>
       </section>
@@ -1081,7 +1081,7 @@
       <div class="station-addr"><span>ⓘ</span><span>${s.addr}</span></div>
       <div class="station-btns">
         ${s.phone?`<a class="st-call" href="tel:${s.phone}">📞 电话</a>`:'<span></span>'}
-        <a class="st-nav" href="https://maps.apple.com/?daddr=${s.lat},${s.lng}&dirflg=d" target="_blank" rel="noopener">🧭 导航</a>
+        <a class="st-nav" href="https://uri.amap.com/navigation?to=${s.lng},${s.lat},${encodeURIComponent(s.name)}&mode=car&policy=1&src=oilprice&coordinate=gaode&callnative=1" target="_blank" rel="noopener">🧭 高德导航</a>
       </div>
     </div>`).join("");
   }

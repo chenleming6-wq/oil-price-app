@@ -1,13 +1,15 @@
 import SwiftUI
 
 struct ForecastView: View {
+    let region: RegionPrices
+
     @State private var filter = "全部"
     @State private var bellOn = false
 
     private let filters = ["全部", "上调", "下调", "搁浅"]
 
     private var filteredRounds: [AdjustmentRound] {
-        SampleData.rounds.filter { filter == "全部" || $0.status.rawValue == filter }
+        SampleData.rounds(for: region).filter { filter == "全部" || $0.status.rawValue == filter }
     }
 
     var body: some View {
@@ -74,7 +76,7 @@ struct ForecastView: View {
 private struct RoundCard: View {
     let round: AdjustmentRound
 
-    private let names = ["92#", "95#", "98#"]
+    private let names = ["92#", "95#", "98#", "0#"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -128,7 +130,7 @@ private struct RoundCard: View {
 
             if let changes = round.changes {
                 HStack(spacing: 7) {
-                    ForEach(0..<3, id: \.self) { index in
+                    ForEach(0..<4, id: \.self) { index in
                         let change = changes[index]
                         let sign = change >= 0 ? "+" : ""
                         Text("\(names[index]) \(sign)\(change.priceText)")

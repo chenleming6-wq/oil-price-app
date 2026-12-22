@@ -24,9 +24,11 @@ struct SettingsView: View {
                         .darkCard()
 
                         VStack(alignment: .leading, spacing: 12) {
-                            settingRow(icon: "cloud.fill", title: "油价数据源", value: "qqsuu 公开油价接口")
+                            settingRow(icon: "cloud.fill", title: "油价数据源", value: "QQSUU 主源 + xxapi / 金投网备用，失败自动换源")
                             Divider().background(AppColor.line)
-                            settingRow(icon: "arrow.clockwise", title: "刷新方式", value: "每次打开或下拉自动获取最新")
+                            settingRow(icon: "magnifyingglass", title: "全国油价搜索", value: "支持省份、城市搜索全国 31 个地区油价")
+                            Divider().background(AppColor.line)
+                            settingRow(icon: "arrow.clockwise", title: "刷新方式", value: "每次打开、下拉或点击刷新都获取最新数据")
                             Divider().background(AppColor.line)
                             settingRow(icon: "location.fill", title: "附近油站", value: "系统地图检索附近加油站")
                         }

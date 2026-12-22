@@ -10,6 +10,7 @@ struct PriceHomeView: View {
     @State private var tab: PriceTab = .detail
     @State private var showRegionSheet = false
     @State private var showForecast = false
+    @State private var showVersion = false
     @State private var forecastText = "2026年12月10日国内成品油价格不作调整，未调金额纳入下次调价时累加或冲抵。下一个调价窗口为 12月24日 24:00，实际结果以国家发改委公告为准。"
 
     var body: some View {
@@ -70,7 +71,7 @@ struct PriceHomeView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
-                        // 更多菜单占位
+                        showVersion = true
                     } label: {
                         Image(systemName: "ellipsis")
                             .foregroundStyle(AppColor.orange)
@@ -78,6 +79,11 @@ struct PriceHomeView: View {
                             .overlay(Circle().stroke(AppColor.orange, lineWidth: 1.5))
                     }
                 }
+            }
+            .alert("油价查询 · 版本 1.0", isPresented: $showVersion) {
+                Button("知道了", role: .cancel) {}
+            } message: {
+                Text("由陈乐明设计开发，仅供自用")
             }
             .sheet(isPresented: $showRegionSheet) {
                 RegionSheet(selected: region.name) { name in

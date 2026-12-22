@@ -134,12 +134,13 @@ struct ForecastView: View {
 
             let formatter = DateFormatter()
             formatter.dateFormat = "HH:mm"
+            let schedule = AdjustCalendar.current()
             let updated = RegionPrices(
                 name: liveRegion.name,
                 prices: newPrices,
                 updateDate: "实时获取 " + formatter.string(from: Date()),
-                nextAdjust: liveRegion.nextAdjust,
-                remainDays: liveRegion.remainDays,
+                nextAdjust: schedule.nextAdjust,
+                remainDays: schedule.remainDays,
                 history: newHistory
             )
             liveRegion = updated

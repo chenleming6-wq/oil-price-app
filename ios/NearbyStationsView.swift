@@ -418,7 +418,7 @@ private struct StationCard: View {
         let placemark = MKPlacemark(coordinate: station.coordinate)
         let item = MKMapItem(placemark: placemark)
         item.name = station.name
-        let options: [MKLaunchOptionsKey: Any] = [
+        let options: [String: Any] = [
             MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
         ]
         _ = item.openInMaps(launchOptions: options)

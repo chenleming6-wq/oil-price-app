@@ -9,7 +9,7 @@ struct RootTabView: View {
                     Label("首页", systemImage: "house.fill")
                 }
 
-            NavigationStack {
+            CompatNavigationStack {
                 NationalSearchView()
             }
             .tabItem {
@@ -18,7 +18,7 @@ struct RootTabView: View {
 
             NearbyStationsView()
                 .tabItem {
-                    Label("附近油站", systemImage: "fuelpump.fill")
+                    Label("附近油站", systemImage: "location.fill")
                 }
 
             SettingsView()
@@ -26,6 +26,6 @@ struct RootTabView: View {
                     Label("设置", systemImage: "gearshape.fill")
                 }
         }
-        .tint(AppColor.orange)
+        .accentColor(AppColor.orange)
     }
 }

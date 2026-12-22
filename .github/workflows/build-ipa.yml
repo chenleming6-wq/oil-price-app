@@ -1,12 +1,10 @@
 name: Build Unsigned IPA
 
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch:
     inputs:
       runner:
-        description: "Runner label: macos-15-intel / macos-15 / macos-14"
+        description: "macOS runner label"
         required: false
         default: "macos-15-intel"
         type: string

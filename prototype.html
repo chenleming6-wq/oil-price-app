@@ -259,6 +259,43 @@
   .set-row .v{font-size:12px;color:var(--sub);margin-top:2px}
   .set-div{height:1px;background:var(--line)}
 
+  /* 全国油价搜索 */
+  .search-wrap{margin:12px 16px 0;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:11px 12px}
+  .search-wrap svg{flex:0 0 auto;color:var(--sub)}
+  .nat-search{flex:1;background:transparent;border:0;color:#fff;font-size:14px;outline:none;min-width:0;padding:0}
+  .nat-search::placeholder{color:#6e6e73}
+  .search-clear{display:none;background:none;border:0;color:var(--sub);font-size:14px;cursor:pointer;padding:0 2px;line-height:1}
+  .search-clear.show{display:block}
+  .nat-filters{display:flex;gap:8px;margin:10px 16px 0}
+  .nat-filter{border:0;background:var(--card);color:var(--sub);font-size:12px;padding:7px 13px;border-radius:10px;cursor:pointer}
+  .nat-filter.active{background:var(--orange);color:#fff;font-weight:600}
+  .nat-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 16px 0;padding:0 4px}
+  .nat-summary .t{font-size:15px;font-weight:600;color:#fff}
+  .nat-summary .s{font-size:11px;color:var(--sub);margin-top:3px}
+  .nat-tag{font-size:11px;font-weight:600;color:var(--orange-2);background:rgba(255,138,0,.16);padding:4px 8px;border-radius:8px;white-space:nowrap}
+  .nat-offline{margin:10px 16px 0;background:var(--card);border-radius:14px;padding:11px 12px;font-size:12px;color:#fff}
+  .nat-offline .d{font-size:10px;color:var(--sub);margin-top:4px;line-height:1.5}
+  .nat-card{background:var(--card);border-radius:18px;margin:12px 16px 0;padding:14px 14px 12px}
+  .nat-head{display:flex;justify-content:space-between;align-items:center}
+  .nat-name{font-size:17px;font-weight:700;color:#fff}
+  .nat-full{font-size:11px;color:var(--sub);margin-top:2px}
+  .nat-chg{font-size:12px;font-weight:600;padding:5px 9px;border-radius:8px;white-space:nowrap}
+  .nat-chg.up{color:#ff7a70;background:rgba(255,69,58,.14)}
+  .nat-chg.down{color:#4cd87a;background:rgba(48,209,88,.14)}
+  .nat-chg.flat{color:#9a9aa0;background:rgba(142,142,147,.16)}
+  .nat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .nat-cell{background:rgba(255,255,255,.05);border-radius:12px;padding:9px 2px;text-align:center}
+  .nat-cell .k{font-size:10px;color:var(--sub)}
+  .nat-cell .v{font-size:16px;font-weight:700;color:#fff;margin-top:4px}
+  .nat-cell.hl .v{color:var(--orange-2)}
+  .nat-foot{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--sub);margin-top:10px}
+  .nat-empty{background:var(--card);border-radius:18px;margin:12px 16px 0;padding:28px 16px;text-align:center}
+  .nat-empty .t{font-size:14px;font-weight:600;color:#fff}
+  .nat-empty .s{font-size:12px;color:var(--sub);margin-top:6px}
+  .nat-loading{background:var(--card);border-radius:18px;margin:12px 16px 0;padding:36px 16px;text-align:center;font-size:12px;color:var(--sub)}
+  .spin-dark{width:16px;height:16px;border:2px solid rgba(255,255,255,.18);border-top-color:var(--orange);border-radius:50%;animation:rs-spin .7s linear infinite;display:inline-block;margin-bottom:8px}
+  .nat-note{margin:14px 16px 0;padding:0 4px;font-size:11px;line-height:1.8;color:var(--sub)}
+
   @media (max-width:520px){
     .stage{padding:0;width:100%}
     .preview-label,.switcher,.hint{display:none}
@@ -285,8 +322,8 @@
       <section class="screen active" id="screen-price">
         <div class="nav">
           <div class="nav-left">
-            <button class="icon-btn back" id="backBtn" aria-label="返回">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <button class="icon-btn back" id="backBtn" aria-label="搜索全国油价" style="color:var(--orange)">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.2"/><path d="M20 20l-3.2-3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
             </button>
           </div>
           <div class="nav-title" id="priceNavTitle">湖南</div>
@@ -446,6 +483,38 @@
         <div style="height:20px"></div>
       </section>
 
+      <!-- 全国油价搜索 -->
+      <section class="screen" id="screen-search">
+        <div class="nav">
+          <div class="nav-left"></div>
+          <div class="nav-title">全国油价</div>
+          <div class="nav-right">
+            <button class="icon-btn" id="natRefreshBtn" aria-label="刷新全国油价" style="color:var(--orange)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.2-3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input class="nat-search" id="natSearch" placeholder="搜索省份 / 城市，如 湖南、北京、广州" autocomplete="off" />
+          <button class="search-clear" id="natClear" aria-label="清空搜索">✕</button>
+        </div>
+        <div class="nat-filters" id="natFilters">
+          <button class="nat-filter active" data-f="全部">全部</button>
+          <button class="nat-filter" data-f="上涨">上涨</button>
+          <button class="nat-filter" data-f="下跌">下跌</button>
+          <button class="nat-filter" data-f="持平">持平</button>
+        </div>
+        <div id="natContent"></div>
+        <div class="nat-note">
+          · 价格单位：元/升，为各省最高零售价，实际以加油站公示为准<br>
+          · 数据源自动切换：xxapi 全国接口 → 内置快照（App 端另有金投网备用源）<br>
+          · 单省刷新自动切换：QQSUU 主源 → xxapi 备用源<br>
+          · 涨跌额取最近一次实际调价（非搁浅）的变化，仅供参考
+        </div>
+        <div style="height:20px"></div>
+      </section>
+
       <!-- 设置 -->
       <section class="screen" id="screen-settings">
         <div class="nav">
@@ -459,9 +528,11 @@
           <div style="font-size:12px;color:var(--sub);margin-top:4px">版本 1.0</div>
         </div>
         <div class="card" style="padding:4px 16px">
-          <div class="set-row"><span class="ic">☁</span><div><div class="t">油价数据源</div><div class="v">qqsuu 公开油价接口</div></div></div>
+          <div class="set-row"><span class="ic">☁</span><div><div class="t">油价数据源</div><div class="v">QQSUU 主源 + xxapi / 金投网备用，失败自动换源</div></div></div>
           <div class="set-div"></div>
-          <div class="set-row"><span class="ic">↻</span><div><div class="t">刷新方式</div><div class="v">每次打开或下拉自动获取最新</div></div></div>
+          <div class="set-row"><span class="ic">⌕</span><div><div class="t">全国油价搜索</div><div class="v">支持省份、城市搜索全国 31 个地区油价</div></div></div>
+          <div class="set-div"></div>
+          <div class="set-row"><span class="ic">↻</span><div><div class="t">刷新方式</div><div class="v">每次打开、下拉或点击刷新都获取最新数据</div></div></div>
           <div class="set-div"></div>
           <div class="set-row"><span class="ic">◎</span><div><div class="t">附近油站</div><div class="v">系统地图检索附近加油站</div></div></div>
         </div>
@@ -477,6 +548,10 @@
       <button data-tab="nearby">
         <svg viewBox="0 0 24 24" fill="none"><path d="M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16M4 21h12M15 9h2a2 2 0 012 2v7a2 2 0 002 2h0a2 2 0 002-2V9l-3-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
         附近油站
+      </button>
+      <button data-tab="search">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.9"/><path d="M20 20l-3.2-3.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        全国油价
       </button>
       <button data-tab="settings">
         <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H10a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V10a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -591,6 +666,247 @@
     ]}
   };
 
+  // ===== 全国油价：内置 31 省快照（2026-12-11，来源：金投网数据中心） =====
+  const NATIONAL_SNAPSHOT_DATE = "2026-12-11";
+  const PROVINCE_ORDER = ["北京","天津","河北","山西","内蒙古","辽宁","吉林","黑龙江","上海","江苏","浙江","安徽","福建","江西","山东","河南","湖北","湖南","广东","广西","海南","重庆","四川","贵州","云南","西藏","陕西","甘肃","青海","宁夏","新疆"];
+  const PROVINCE_CITIES = {
+    "北京":["北京","朝阳","海淀"],"天津":["天津","滨海"],
+    "河北":["石家庄","唐山","保定","邯郸","廊坊","秦皇岛","张家口","承德","沧州","衡水","邢台"],
+    "山西":["太原","大同","临汾","运城","长治","晋中"],"内蒙古":["呼和浩特","包头","鄂尔多斯","赤峰","呼伦贝尔"],
+    "辽宁":["沈阳","大连","鞍山","锦州","营口"],"吉林":["长春","吉林","延边","四平"],"黑龙江":["哈尔滨","大庆","齐齐哈尔","牡丹江"],
+    "上海":["上海","浦东"],"江苏":["南京","苏州","无锡","常州","南通","徐州","扬州"],
+    "浙江":["杭州","宁波","温州","金华","嘉兴","绍兴","台州"],"安徽":["合肥","芜湖","蚌埠","阜阳","安庆"],
+    "福建":["福州","厦门","泉州","漳州","莆田"],"江西":["南昌","赣州","九江","上饶","宜春"],
+    "山东":["济南","青岛","烟台","潍坊","临沂","淄博","济宁"],"河南":["郑州","洛阳","开封","南阳","新乡","周口"],
+    "湖北":["武汉","宜昌","襄阳","荆州","黄石"],"湖南":["长沙","株洲","湘潭","衡阳","岳阳","常德","郴州"],
+    "广东":["广州","深圳","珠海","佛山","东莞","中山","惠州","汕头","湛江"],"广西":["南宁","柳州","桂林","北海","玉林"],
+    "海南":["海口","三亚","儋州"],"重庆":["重庆","万州","涪陵"],"四川":["成都","绵阳","德阳","宜宾","泸州","南充"],
+    "贵州":["贵阳","遵义","六盘水","毕节"],"云南":["昆明","大理","丽江","曲靖","玉溪"],"西藏":["拉萨","日喀则","林芝"],
+    "陕西":["西安","咸阳","宝鸡","榆林","延安"],"甘肃":["兰州","天水","酒泉","嘉峪关"],"青海":["西宁","格尔木"],
+    "宁夏":["银川","石嘴山","吴忠"],"新疆":["乌鲁木齐","喀什","克拉玛依","伊犁","库尔勒"]
+  };
+  // [简称, 全称, 92号, 95号, 98号, 0号柴油, 92涨跌, 95涨跌, 98涨跌, 0#涨跌, 最近调价日]
+  const NATIONAL_SNAPSHOT = [
+    ["北京","北京市",8.02,8.54,10.04,7.74,-0.35,-0.37,-0.37,-0.37,"2026-11-27"],
+    ["天津","天津市",8.01,8.46,9.96,7.69,-0.35,-0.38,-0.38,-0.37,"2026-11-27"],
+    ["河北","河北省",8.01,8.46,9.28,7.69,-0.35,-0.38,-0.38,-0.37,"2026-11-27"],
+    ["山西","山西省",7.96,8.60,9.78,7.76,-0.35,-0.37,-0.37,-0.37,"2026-11-27"],
+    ["内蒙古","内蒙古自治区",8.02,8.52,9.31,7.54,-0.35,-0.38,-0.41,-0.36,"2026-11-27"],
+    ["辽宁","辽宁省",8.08,8.64,9.47,7.58,-0.36,-0.38,-0.42,-0.37,"2026-11-27"],
+    ["吉林","吉林省",7.98,8.61,9.38,7.60,-0.35,-0.38,-0.41,-0.37,"2026-11-27"],
+    ["黑龙江","黑龙江省",8.05,8.59,9.74,7.53,-0.35,-0.38,-0.43,-0.35,"2026-11-27"],
+    ["上海","上海市",7.98,8.49,10.49,7.67,-0.35,-0.38,-0.38,-0.36,"2026-11-27"],
+    ["江苏","江苏省",7.99,8.49,10.56,7.65,-0.35,-0.38,-0.38,-0.36,"2026-11-27"],
+    ["浙江","浙江省",7.99,8.49,9.99,7.67,-0.35,-0.38,-0.38,-0.36,"2026-11-27"],
+    ["安徽","安徽省",7.97,8.52,10.02,7.73,-0.34,-0.37,-0.37,-0.36,"2026-11-27"],
+    ["福建","福建省",7.98,8.52,10.02,7.68,-0.35,-0.37,-0.37,-0.36,"2026-11-27"],
+    ["江西","江西省",7.98,8.56,10.06,7.74,-0.35,-0.38,-0.38,-0.36,"2026-11-27"],
+    ["山东","山东省",7.98,8.56,9.56,7.60,-0.35,-0.38,-0.38,-0.36,"2026-11-27"],
+    ["河南","河南省",8.02,8.57,9.22,7.67,-0.36,-0.38,-0.38,-0.37,"2026-11-27"],
+    ["湖北","湖北省",8.03,8.59,10.39,7.68,-0.35,-0.38,-0.18,-0.36,"2026-11-27"],
+    ["湖南","湖南省",7.96,8.47,9.67,7.76,-0.35,-0.37,-0.37,-0.36,"2026-11-27"],
+    ["广东","广东省",8.04,8.71,10.71,7.69,-0.35,-0.38,-0.38,-0.37,"2026-11-27"],
+    ["广西","广西壮族自治区",8.07,8.72,10.00,7.74,-0.36,-0.38,-0.38,-0.37,"2026-11-27"],
+    ["海南","海南省",9.13,9.70,10.70,7.77,-0.35,-0.38,-0.38,-0.37,"2026-11-27"],
+    ["重庆","重庆市",8.08,8.53,10.31,7.75,-0.35,-0.37,-0.44,-0.36,"2026-11-27"],
+    ["四川","四川省",8.11,8.67,9.89,7.73,-0.35,-0.37,-0.43,-0.36,"2026-11-27"],
+    ["贵州","贵州省",8.15,8.61,9.61,7.79,-0.35,-0.37,-0.37,-0.37,"2026-11-27"],
+    ["云南","云南省",8.16,8.76,9.44,7.76,-0.36,-0.38,-0.38,-0.36,"2026-11-27"],
+    ["西藏","西藏自治区",8.89,9.40,10.48,8.22,-0.35,-0.37,-0.42,-0.36,"2026-11-27"],
+    ["陕西","陕西省",7.90,8.35,9.54,7.58,-0.35,-0.37,-0.42,-0.36,"2026-11-27"],
+    ["甘肃","甘肃省",8.02,8.56,9.13,7.59,-0.35,-0.38,-0.38,-0.36,"2026-11-27"],
+    ["青海","青海省",7.97,8.55,9.31,7.61,-0.36,-0.38,-0.42,-0.36,"2026-11-27"],
+    ["宁夏","宁夏回族自治区",7.91,8.36,9.54,7.57,-0.35,-0.37,-0.41,-0.36,"2026-11-27"],
+    ["新疆","新疆维吾尔自治区",7.82,8.36,9.49,7.46,-0.35,-0.38,-0.43,-0.36,"2026-11-27"]
+  ];
+
+  function shortProvince(raw){
+    let name=String(raw||"").trim();
+    const suffixes=["维吾尔自治区","回族自治区","壮族自治区","自治区","特别行政区","省","市"];
+    for(const s of suffixes){
+      if(name.endsWith(s)&&name.length>s.length){ name=name.slice(0,-s.length); break; }
+    }
+    return name;
+  }
+  function natNum(v){ const n=parseFloat(v); return isFinite(n)?n:0; }
+  function fullProvince(short){
+    const hit=NATIONAL_SNAPSHOT.find(r=>r[0]===short);
+    return hit?hit[1]:short;
+  }
+  function enrichFlat(rows){
+    return rows.map(r=>{
+      if(Math.abs(r.c92)<0.0001&&Math.abs(r.c95)<0.0001&&Math.abs(r.c98)<0.0001&&Math.abs(r.c0)<0.0001){
+        const snap=NATIONAL_SNAPSHOT.find(s=>s[0]===r.region);
+        if(snap) return Object.assign({},r,{c92:snap[6],c95:snap[7],c98:snap[8],c0:snap[9],adjustDate:snap[10]});
+      }
+      return r;
+    });
+  }
+  function parseNationalXXAPI(json){
+    if(!json||json.code!==200||!Array.isArray(json.data)) throw new Error((json&&json.msg)||"返回数据异常");
+    const rows=json.data.map(item=>{
+      const region=shortProvince(item.regionName);
+      return {region:region,full:fullProvince(region),date:item.date||"",p92:natNum(item.n92),p95:natNum(item.n95),p98:natNum(item.n98),p0:natNum(item.n0),c92:natNum(item.n92Change),c95:natNum(item.n95Change),c98:natNum(item.n98Change),c0:natNum(item.n0Change),adjustDate:""};
+    }).filter(r=>r.p92>0);
+    if(rows.length<20) throw new Error("返回数据不完整");
+    return enrichFlat(rows);
+  }
+  function snapshotRows(){
+    return NATIONAL_SNAPSHOT.map(r=>({region:r[0],full:r[1],date:NATIONAL_SNAPSHOT_DATE,p92:r[2],p95:r[3],p98:r[4],p0:r[5],c92:r[6],c95:r[7],c98:r[8],c0:r[9],adjustDate:r[10]}));
+  }
+  function sortNational(rows){
+    return rows.slice().sort((a,b)=>{
+      const ia=PROVINCE_ORDER.indexOf(a.region),ib=PROVINCE_ORDER.indexOf(b.region);
+      return (ia<0?99:ia)-(ib<0?99:ib);
+    });
+  }
+  // 浏览器端只有 xxapi 支持跨域直连；金投网备用源仅 App 原生端使用
+  const NATIONAL_SOURCES = [
+    {name:"xxapi 全国接口",url:"https://v2.xxapi.cn/api/oilPrice",timeout:10000,parse:parseNationalXXAPI}
+  ];
+
+  let nationalRows=null,nationalSource="",nationalDate="",nationalFailures=[],nationalOffline=false;
+  let nationalQuery="",nationalFilter="全部",nationalLoading=false;
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function natPrice(v){ return v>0?v.toFixed(2):"—"; }
+  function natChange(c){
+    if(Math.abs(c)<=0.0001) return {text:"持平",cls:"flat"};
+    return c>0?{text:"↑ "+c.toFixed(2),cls:"up"}:{text:"↓ "+Math.abs(c).toFixed(2),cls:"down"};
+  }
+  function nationalMatch(item){
+    const q=nationalQuery.trim().toLowerCase();
+    if(!q) return true;
+    if(item.full.toLowerCase().indexOf(q)>=0||item.region.toLowerCase().indexOf(q)>=0||q.indexOf(item.region.toLowerCase())>=0) return true;
+    const aliases=PROVINCE_CITIES[item.region]||[];
+    return aliases.some(a=>a.toLowerCase().indexOf(q)>=0||q.indexOf(a.toLowerCase())>=0);
+  }
+  function natLoadingHtml(){
+    return '<div class="nat-loading"><div class="spin-dark"></div><div>正在获取全国油价…</div></div>';
+  }
+  function renderNational(loadingOnly){
+    const box=$("#natContent");
+    if(!box) return;
+    if(loadingOnly){ box.innerHTML=natLoadingHtml(); return; }
+    if(!nationalRows) return;
+    const rows=nationalRows.filter(r=>{
+      if(!nationalMatch(r)) return false;
+      if(nationalFilter==="上涨") return r.c92>0.0001;
+      if(nationalFilter==="下跌") return r.c92<-0.0001;
+      if(nationalFilter==="持平") return Math.abs(r.c92)<=0.0001;
+      return true;
+    });
+    const tag=nationalOffline?'<span class="nat-tag">离线快照</span>':(nationalFailures.length?'<span class="nat-tag">已切换备用源</span>':"");
+    let html='<div class="nat-summary"><div><div class="t">全国 '+nationalRows.length+' 个省级地区油价</div><div class="s">数据日期 '+nationalDate+' · 来源 '+nationalSource+'</div></div>'+tag+'</div>';
+    if(nationalOffline){
+      html+='<div class="nat-offline"><div>在线接口暂时不可用，当前显示内置离线快照</div>'+(nationalFailures.length?'<div class="d">'+escapeHtml(nationalFailures.join("；"))+'</div>':"")+'</div>';
+    }
+    if(!rows.length){
+      html+='<div class="nat-empty"><div class="t">没有找到「'+escapeHtml(nationalQuery)+'」相关的地区</div><div class="s">试试输入省份或城市名，例如 湖南、北京、广州</div></div>';
+    }else{
+      html+=rows.map(r=>{
+        const ch=natChange(r.c92);
+        return '<div class="nat-card">'
+          +'<div class="nat-head"><div><div class="nat-name">'+r.region+'</div><div class="nat-full">'+r.full+'</div></div><span class="nat-chg '+ch.cls+'">'+ch.text+'</span></div>'
+          +'<div class="nat-grid">'
+          +'<div class="nat-cell hl"><div class="k">92号</div><div class="v">'+natPrice(r.p92)+'</div></div>'
+          +'<div class="nat-cell"><div class="k">95号</div><div class="v">'+natPrice(r.p95)+'</div></div>'
+          +'<div class="nat-cell"><div class="k">98号</div><div class="v">'+natPrice(r.p98)+'</div></div>'
+          +'<div class="nat-cell"><div class="k">0号柴油</div><div class="v">'+natPrice(r.p0)+'</div></div>'
+          +'</div>'
+          +'<div class="nat-foot"><span>◷</span><span>价格日期 '+r.date+'</span>'+(r.adjustDate?'<span>· 上次调价 '+r.adjustDate+' 92号 '+ch.text+'</span>':'')+'</div>'
+          +'</div>';
+      }).join("");
+    }
+    box.innerHTML=html;
+  }
+
+  async function fetchJsonUrl(url,timeout){
+    let lastErr;
+    for(let attempt=1;attempt<=2;attempt++){
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),timeout||10000);
+      try{
+        const res=await fetch(url,{signal:controller.signal,cache:"no-store"});
+        if(!res.ok) throw new Error("HTTP "+res.status);
+        return await res.json();
+      }catch(e){
+        lastErr=e;
+        if(attempt<2) await new Promise(r=>setTimeout(r,500));
+      }finally{ clearTimeout(timer); }
+    }
+    throw lastErr;
+  }
+
+  async function fetchNational(silent){
+    if(nationalLoading) return;
+    nationalLoading=true;
+    if(!nationalRows) renderNational(true);
+    const failures=[];
+    let result=null;
+    for(const src of NATIONAL_SOURCES){
+      try{
+        const json=await fetchJsonUrl(src.url,src.timeout);
+        const rows=sortNational(src.parse(json));
+        const dates=rows.map(r=>r.date).filter(Boolean).sort();
+        result={rows:rows,source:src.name,date:dates[dates.length-1]||"",offline:false};
+        break;
+      }catch(err){
+        failures.push(src.name+" "+describeError(err));
+      }
+    }
+    if(!result){
+      result={rows:snapshotRows(),source:"内置快照",date:NATIONAL_SNAPSHOT_DATE,offline:true};
+    }
+    nationalRows=result.rows;
+    nationalSource=result.source;
+    nationalDate=result.date;
+    nationalOffline=result.offline;
+    nationalFailures=failures;
+    nationalLoading=false;
+    renderNational();
+    if(!silent) showHud(!result.offline,result.offline?"刷新失败，显示离线数据":"刷新成功");
+  }
+
+  // 单省最新价：QQSUU 主源 → xxapi 备用源；全部失败抛出各源原因
+  async function fetchProvinceQuote(prov){
+    const failures=[];
+    try{
+      const res=await fetchJson({prov:prov});
+      if(!res||res.code!==200||!res.data) throw new Error((res&&res.msg)||"接口返回异常");
+      const pos=v=>{ const n=parsePrice(v); return n!==null&&n>0?n:null; };
+      const p92=pos(res.data.p92),p95=pos(res.data.p95),p98=pos(res.data.p98),p0=pos(res.data.p0);
+      if(p92!==null||p95!==null||p98!==null||p0!==null){
+        return {p92:p92,p95:p95,p98:p98,p0:p0,time:res.data.time||"",date:"",source:"QQSUU 公开油价接口"};
+      }
+      throw new Error("接口未返回价格数据");
+    }catch(e){
+      failures.push("QQSUU "+describeError(e));
+    }
+    for(const src of NATIONAL_SOURCES){
+      try{
+        const json=await fetchJsonUrl(src.url,src.timeout);
+        const rows=src.parse(json);
+        const hit=rows.find(r=>r.region===shortProvince(prov));
+        if(hit){
+          return {p92:hit.p92>0?hit.p92:null,p95:hit.p95>0?hit.p95:null,p98:hit.p98>0?hit.p98:null,p0:hit.p0>0?hit.p0:null,time:"",date:hit.date,source:src.name};
+        }
+        failures.push(src.name+" 未找到"+prov+"数据");
+      }catch(e){
+        failures.push(src.name+" "+describeError(e));
+      }
+    }
+    throw new Error(failures.join("；"));
+  }
+
+  function refreshActive(silent){
+    const onSearch=$("#screen-search")&&$("#screen-search").classList.contains("active");
+    if(onSearch) fetchNational(silent);
+    else fetchLatest(silent);
+  }
+
   const PERIOD_COUNTS = {"近一周":2,"近一月":4,"近三月":7,"近半年":13,"近一年":24};
   const WEEKDAYS = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
 
@@ -695,14 +1011,12 @@
     setRefreshStatus("",'<span class="spin"></span>刷新中…');
     if(!silent) toast("正在获取最新数据…");
     try{
-      const res = await fetchJson({prov:region});
-      if(res.code!==200 || !res.data) throw new Error(res.msg||"接口返回异常");
-      const d = res.data;
+      const d = await fetchProvinceQuote(region);
       const r = REGIONS[region];
       const last = r.history.length-1;
       const map = {"92":d.p92,"95":d.p95,"98":d.p98,"0":d.p0};
       Object.keys(map).forEach(key=>{
-        const val = parsePrice(map[key]);
+        const val = map[key];
         if(val!==null && val>0){
           r["p"+key]=val;
           const idx={"92":0,"95":1,"98":2,"0":3}[key];
@@ -712,8 +1026,10 @@
       $("#updateTime").textContent = "实时获取: "+nowHM();
       setRefreshStatus("success","✓ 刷新成功 "+nowHM());
       const textEl=$("#forecastText");
-      if(textEl && d.time){
-        textEl.textContent = `数据时间：${d.time}。价格来源：qqsuu 公开油价接口，实际价格以加油站公示为准。`;
+      if(textEl){
+        textEl.textContent = d.time
+          ? `数据时间：${d.time}。价格来源：${d.source}，实际价格以加油站公示为准。`
+          : `数据日期：${d.date}。价格来源：${d.source}，实际价格以加油站公示为准。`;
       }
       renderPrices();
       renderRounds();
@@ -788,14 +1104,19 @@
     $("#screen-price").classList.toggle("active",name==="price"||name==="history");
     $("#screen-forecast").classList.toggle("active",name==="forecast");
     $("#screen-nearby").classList.toggle("active",name==="nearby");
+    $("#screen-search").classList.toggle("active",name==="search");
     $("#screen-settings").classList.toggle("active",name==="settings");
     if(name==="history"||name==="price") switchView(name==="history"?"history":"detail");
     $$(".switcher button").forEach(b=>b.classList.toggle("active",b.dataset.target===name));
     $$("#tabbar button").forEach(b=>{
-      const on = (isHome && b.dataset.tab==="home") || (name==="nearby" && b.dataset.tab==="nearby") || (name==="settings" && b.dataset.tab==="settings");
+      const on = (isHome && b.dataset.tab==="home") || (name==="search" && b.dataset.tab==="search") || (name==="nearby" && b.dataset.tab==="nearby") || (name==="settings" && b.dataset.tab==="settings");
       b.classList.toggle("active",on);
     });
     if(name==="nearby") renderStations();
+    if(name==="search"){
+      renderNational();
+      if(!nationalRows && !nationalLoading) fetchNational(true);
+    }
     $("#app").scrollTop=0;
     hideMenus();
   }
@@ -933,7 +1254,7 @@
 
   $("#nextAdjust").addEventListener("click",()=>showScreen("forecast"));
   $("#forecastBack").addEventListener("click",()=>showScreen("price"));
-  $("#backBtn").addEventListener("click",()=>toast("已在首页"));
+  $("#backBtn").addEventListener("click",()=>showScreen("search"));
 
   $("#refreshBtn").addEventListener("click",()=>fetchLatest(false));
 
@@ -971,9 +1292,31 @@
   $$("#tabbar button").forEach(b=>b.addEventListener("click",()=>{
     const tab=b.dataset.tab;
     if(tab==="home") showScreen(lastHome);
+    else if(tab==="search") showScreen("search");
     else if(tab==="nearby") showScreen("nearby");
     else showScreen("settings");
   }));
+
+  // 全国油价：搜索、清空、涨跌筛选、刷新
+  const natSearchEl=$("#natSearch");
+  natSearchEl.addEventListener("input",e=>{
+    nationalQuery=e.target.value;
+    $("#natClear").classList.toggle("show",nationalQuery.length>0);
+    renderNational();
+  });
+  $("#natClear").addEventListener("click",()=>{
+    nationalQuery="";
+    natSearchEl.value="";
+    $("#natClear").classList.remove("show");
+    renderNational();
+    natSearchEl.focus();
+  });
+  $$("#natFilters .nat-filter").forEach(b=>b.addEventListener("click",()=>{
+    nationalFilter=b.dataset.f;
+    $$("#natFilters .nat-filter").forEach(x=>x.classList.toggle("active",x===b));
+    renderNational();
+  }));
+  $("#natRefreshBtn").addEventListener("click",()=>fetchNational(false));
 
   // 附近油站：搜索与半径切换
   $("#nearSearchBtn").addEventListener("click",()=>{
@@ -1002,7 +1345,7 @@
     app.addEventListener("touchmove",e=>{
       if(!tracking) return;
       const dy=e.touches[0].clientY-startY;
-      if(dy>70 && app.scrollTop<=0){ tracking=false; fetchLatest(false); }
+      if(dy>70 && app.scrollTop<=0){ tracking=false; refreshActive(false); }
     },{passive:true});
     app.addEventListener("touchend",()=>{ tracking=false; },{passive:true});
   })();

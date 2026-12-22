@@ -62,7 +62,7 @@ struct PricePeriodRecord: Identifiable {
                 )
             )
         }
-        return result.reversed()
+        return Array(result.reversed())
     }
 }
 

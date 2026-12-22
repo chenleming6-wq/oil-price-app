@@ -78,7 +78,7 @@ struct PriceHomeView: View {
                 .presentationDetents([.medium])
             }
             .navigationDestination(isPresented: $showForecast) {
-                ForecastView()
+                ForecastView(region: region)
             }
         }
     }
@@ -127,7 +127,7 @@ private struct HeroCard: View {
 
                 Spacer()
 
-                Text("更新于: \(region.updateDate)")
+                Text("生效于: \(region.updateDate)")
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.9))
             }
@@ -177,7 +177,7 @@ private struct HeroCard: View {
             }
             .buttonStyle(.plain)
 
-            Text("预期下调幅度相比前高点有所收窄。预计汽、柴油分别下调 360 元/吨、345 元/吨，即 92号 -0.29元/升　95号 -0.31元/升　98号 -0.33元/升")
+            Text("2026年12月10日国内成品油价格不作调整，未调金额纳入下次调价时累加或冲抵。下一个调价窗口为 12月24日 24:00，实际结果以国家发改委公告为准。")
                 .font(.system(size: 11))
                 .lineSpacing(4)
                 .foregroundStyle(.white.opacity(0.92))
@@ -254,8 +254,8 @@ private struct DetailView: View {
                     Text("说明").font(.system(size: 14, weight: .semibold))
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("· 本轮价格生效时间：2026-12-10 00:12:00")
-                    Text("· 油价数据来源于国家发改委，仅供参考")
+                    Text("· 本轮价格生效时间：2026-11-27 00:00（12月10日不作调整）")
+                    Text("· 数据来源：国家发改委调价公告 / 搜油价 soyoujia.cn（2026-12-11 更新）")
                     Text("· 实际价格以加油站公示价格为准")
                     Text("· 油价调整周期为 10 个工作日")
                 }

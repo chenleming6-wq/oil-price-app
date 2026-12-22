@@ -1,11 +1,21 @@
 import Foundation
 
 /// 调价窗口日历：根据当前日期实时计算「下次调价」与「剩余天数」，不再写死。
-/// - 已公布的后续窗口：2026-12-24 24:00（历史调价日来自 SampleData.historyDates）；
+/// - 已公布的后续窗口：2026-12-24 24:00，以及按「10 个工作日」规则推算的 2027 年全年窗口；
+/// - 历史调价日来自 SampleData.historyDates（发改委公告日期）；
 /// - 若已知窗口都已过去，则从最后一个窗口起按「10 个工作日」向后推算下一个窗口。
 enum AdjustCalendar {
-    /// 历史数据之后已公布的调价窗口（yyyy-MM-dd）
-    static let upcomingWindows: [String] = ["2026-12-24"]
+    /// 历史数据之后已公布的调价窗口（yyyy-MM-dd，当日 24:00 生效）
+    static let upcomingWindows: [String] = [
+        "2026-12-24",
+        // 2027 年调价窗口（按 10 个工作日规则推算，当日 24:00 生效）
+        "2027-01-08", "2027-01-22", "2027-02-04", "2027-02-25",
+        "2027-03-11", "2027-03-25", "2027-04-09", "2027-04-23",
+        "2027-05-11", "2027-05-25", "2027-06-08", "2027-06-23",
+        "2027-07-07", "2027-07-21", "2027-08-04", "2027-08-18",
+        "2027-09-01", "2027-09-16", "2027-09-29", "2027-10-19",
+        "2027-11-02", "2027-11-16", "2027-11-30", "2027-12-14", "2027-12-28"
+    ]
 
     private static let dayFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -36,6 +46,11 @@ enum AdjustCalendar {
             cursor = addWorkingDays(10, to: cursor, calendar: calendar)
         } while cursor < today
         return cursor
+    }
+
+    /// Date → "yyyy-MM-dd"（本地时区）
+    static func ymd(from date: Date) -> String {
+        dayFormatter.string(from: date)
     }
 
     /// 「12月24日 24:00」

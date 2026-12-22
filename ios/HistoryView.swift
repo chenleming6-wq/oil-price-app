@@ -8,14 +8,18 @@ struct HistoryView: View {
 
     private let fuelKeys = ["92", "95", "98", "0"]
 
-    private var factor: Double {
-        let base = region.price("92")
-        guard base > 0 else { return 1 }
-        return region.price(fuelKey) / base
+    private var sliceStart: Int {
+        let count = SampleData.periodCounts[period] ?? SampleData.historyDates.count
+        return max(0, SampleData.historyDates.count - count)
+    }
+
+    private var visibleDates: [String] {
+        Array(SampleData.historyDates[sliceStart...])
     }
 
     private var values: [Double] {
-        (SampleData.series[period] ?? []).map { $0 * factor }
+        let index = ["92": 0, "95": 1, "98": 2, "0": 3][fuelKey] ?? 0
+        return Array(region.history[sliceStart...].map { $0[index] })
     }
 
     private var percent: Double {
@@ -76,17 +80,15 @@ struct HistoryView: View {
 
                 StepChartView(values: values)
 
-                if let labels = SampleData.dateLabels[period] {
-                    HStack {
-                        Text(labels[0])
-                        Spacer()
-                        Text(labels[1])
-                        Spacer()
-                        Text(labels[2])
-                    }
-                    .font(.system(size: 10))
-                    .foregroundStyle(.gray)
+                HStack {
+                    Text(labels[0])
+                    Spacer()
+                    Text(labels[1])
+                    Spacer()
+                    Text(labels[2])
                 }
+                .font(.system(size: 10))
+                .foregroundStyle(.gray)
             }
             .padding(14)
             .darkCard()
@@ -123,7 +125,9 @@ struct HistoryView: View {
     }
 
     private var labels: [String] {
-        SampleData.dateLabels[period] ?? ["", "", ""]
+        let dates = visibleDates
+        guard !dates.isEmpty else { return ["", "", ""] }
+        return [dates[0], dates[(dates.count - 1) / 2], dates[dates.count - 1]]
     }
 }
 

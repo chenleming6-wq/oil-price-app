@@ -20,7 +20,7 @@ struct HUDMessage: Identifiable, Equatable {
 }
 
 struct PriceHomeView: View {
-    @State private var region = SampleData.regions[0]
+    @State private var region = RegionCatalog.region(named: RegionDefaults.defaultName)
     @State private var tab: PriceTab = .detail
     @State private var showRegionSheet = false
     @State private var showForecast = false
@@ -28,11 +28,21 @@ struct PriceHomeView: View {
     @State private var refreshStatus: RefreshStatus = .idle
     @State private var refreshTime = ""
     @State private var hud: HUDMessage?
-    @State private var isRefreshing = false
     @State private var forecastText = "2026年12月10日国内成品油价格不作调整，未调金额纳入下次调价时累加或冲抵。下一个调价窗口为 12月24日 24:00，实际结果以国家发改委公告为准。"
+    @State private var refreshGeneration = 0
+
+    /// 默认地区（手动选择后持久化）
+    @AppStorage("defaultRegionName") private var defaultRegionName = "湖南"
+    /// 是否手动设置过默认地区（手动默认优先于定位结果）
+    @AppStorage("hasManualDefaultRegion") private var hasManualDefaultRegion = false
+    /// 首次启动是否已经尝试过自动定位（只自动定位一次）
+    @AppStorage("hasAttemptedInitialLocation") private var hasAttemptedInitialLocation = false
+
+    @StateObject private var locator = HomeLocationService()
+    @State private var locateHint = ""
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
 
@@ -40,11 +50,12 @@ struct PriceHomeView: View {
                     ScrollView {
                         VStack(spacing: 0) {
                             HeroCard(region: region, forecastText: forecastText,
-                                     refreshStatus: refreshStatus, refreshTime: refreshTime) {
-                                showRegionSheet = true
-                            } onNext: {
-                                showForecast = true
-                            }
+                                     refreshStatus: refreshStatus, refreshTime: refreshTime,
+                                     isLocating: locator.state == .locating,
+                                     locateHint: locateHint,
+                                     onRegion: { showRegionSheet = true },
+                                     onLocate: { startLocate() },
+                                     onNext: { showForecast = true })
 
                             HStack(spacing: 0) {
                                 PriceTabButton(title: "油价详情", active: tab == .detail) { tab = .detail }
@@ -52,11 +63,12 @@ struct PriceHomeView: View {
                             }
                             .padding(.horizontal, 16)
                             .padding(.top, 16)
-                            .overlay(alignment: .bottom) {
+                            .overlay(
                                 Rectangle()
                                     .frame(height: 1)
-                                    .foregroundStyle(AppColor.line)
-                            }
+                                    .foregroundColor(AppColor.line),
+                                alignment: .bottom
+                            )
 
                             if tab == .detail {
                                 DetailView(region: region)
@@ -68,7 +80,7 @@ struct PriceHomeView: View {
                         // 内容不足一屏时也保持可滚动/可回弹，下拉刷新才能触发
                         .frame(minHeight: geo.size.height + 1, alignment: .top)
                     }
-                    .refreshable {
+                    .compatRefreshable {
                         // 用非结构化任务执行刷新：下拉手势结束时系统可能取消刷新任务，
                         // 直接 await 会让 URLSession 抛出 cancelled，导致“全部数据源失败”
                         let work = Task { @MainActor in
@@ -85,8 +97,14 @@ struct PriceHomeView: View {
                         .zIndex(10)
                 }
             }
-            .animation(.spring(response: 0.28, dampingFraction: 0.82), value: hud)
-            .task { await refresh() }
+            .compatAnimation(.spring(response: 0.28, dampingFraction: 0.82), value: hud)
+            .compatTask { await refresh() }
+            .onAppear {
+                // 首次启动自动定位一次；之后仅手动点击定位按钮触发
+                guard !hasAttemptedInitialLocation else { return }
+                hasAttemptedInitialLocation = true
+                startLocate()
+            }
             .navigationTitle(region.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -95,7 +113,7 @@ struct PriceHomeView: View {
                         NationalSearchView()
                     } label: {
                         Image(systemName: "magnifyingglass")
-                            .foregroundStyle(AppColor.orange)
+                            .foregroundColor(AppColor.orange)
                             .font(.system(size: 17, weight: .semibold))
                     }
                     .accessibilityLabel("搜索全国油价")
@@ -105,7 +123,7 @@ struct PriceHomeView: View {
                         Task { await refresh(showHUD: true) }
                     } label: {
                         Image(systemName: "arrow.clockwise")
-                            .foregroundStyle(AppColor.orange)
+                            .foregroundColor(AppColor.orange)
                     }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -113,42 +131,93 @@ struct PriceHomeView: View {
                         showVersion = true
                     } label: {
                         Image(systemName: "ellipsis")
-                            .foregroundStyle(AppColor.orange)
+                            .foregroundColor(AppColor.orange)
                             .frame(width: 30, height: 30)
                             .overlay(Circle().stroke(AppColor.orange, lineWidth: 1.5))
                     }
                 }
             }
-            .alert("油价查询 · 版本 1.0", isPresented: $showVersion) {
-                Button("知道了", role: .cancel) {}
-            } message: {
-                Text("由陈乐明设计开发，仅供自用")
+            .alert(isPresented: $showVersion) {
+                Alert(
+                    title: Text("油价查询 · 版本 1.0"),
+                    message: Text("由陈乐明设计开发，仅供自用"),
+                    dismissButton: .default(Text("知道了"))
+                )
             }
             .sheet(isPresented: $showRegionSheet) {
-                RegionSheet(selected: region.name) { name in
-                    if let picked = SampleData.regions.first(where: { $0.name == name }) {
-                        region = picked
-                        Task { await refresh() }
-                    }
+                RegionSheet(selected: region.name, defaultName: defaultRegionName) { name in
+                    applyRegion(name: name, saveAsDefault: true, manual: true)
                     showRegionSheet = false
                 }
-                .presentationDetents([.medium])
+                .compatLargeSheet()
             }
-            .navigationDestination(isPresented: $showForecast) {
+            .compatNavigationDestination(isActive: $showForecast) {
                 ForecastView(region: region)
             }
         }
     }
 
+    // MARK: - 地区切换与定位
+
+    /// 应用地区：可选是否写入默认地址；manual 表示用户手动选择
+    private func applyRegion(name: String, saveAsDefault: Bool, manual: Bool) {
+        let picked = RegionCatalog.region(named: name)
+        region = picked
+        if saveAsDefault {
+            defaultRegionName = picked.name
+        }
+        if manual {
+            hasManualDefaultRegion = true
+            locateHint = "已将\(picked.name)设为默认地址"
+        }
+        Task { await refresh() }
+    }
+
+    /// 手动点击定位按钮，或首次启动自动调用
+    private func startLocate() {
+        locateHint = "正在定位…"
+        locator.request { province in
+            handleLocateResult(province)
+        }
+    }
+
+    /// 定位结果处理：成功切到所在省份；失败按优先级回退（手动默认 > 湖南省）
+    private func handleLocateResult(_ province: String?) {
+        if let province = province, RegionCatalog.contains(province) {
+            let picked = RegionCatalog.region(named: province)
+            let place = locator.locatedPlace
+            applyRegion(name: picked.name, saveAsDefault: true, manual: false)
+            locateHint = place.isEmpty ? "已定位到\(picked.name)" : "已定位到\(place)"
+            return
+        }
+
+        if hasManualDefaultRegion {
+            let fallback = RegionCatalog.region(named: defaultRegionName)
+            if fallback.name != region.name {
+                applyRegion(name: fallback.name, saveAsDefault: false, manual: false)
+            }
+            locateHint = "定位失败，使用默认地区\(fallback.name)"
+        } else {
+            let fallback = RegionCatalog.region(named: RegionCatalog.fallbackName)
+            defaultRegionName = fallback.name
+            if fallback.name != region.name {
+                applyRegion(name: fallback.name, saveAsDefault: true, manual: false)
+            }
+            locateHint = "定位失败，已默认\(fallback.name)"
+        }
+    }
+
     @MainActor
     private func refresh(showHUD: Bool = false) async {
-        guard !isRefreshing else { return }
-        isRefreshing = true
-        defer { isRefreshing = false }
+        let targetName = region.name
+        refreshGeneration += 1
+        let generation = refreshGeneration
         refreshStatus = .loading
         do {
             // 自动换源：QQSUU 主源失败时依次尝试 xxapi / 金投网备用源
-            let quote = try await OilPriceService.fetchPrice(province: region.name)
+            let quote = try await OilPriceService.fetchPrice(province: targetName)
+            // 期间切换了地区或有更新的刷新，丢弃过期结果
+            guard generation == refreshGeneration, region.name == targetName else { return }
 
             let keyToValue: [String: Double?] = [
                 "92": quote.p92,
@@ -190,6 +259,7 @@ struct PriceHomeView: View {
             }
             if showHUD { presentHUD(success: true) }
         } catch {
+            guard generation == refreshGeneration, region.name == targetName else { return }
             refreshStatus = .failure
             // 显示具体失败原因，便于定位（超时/无网络/服务器错误等）
             let reason = OilPriceService.describe(error)
@@ -257,10 +327,10 @@ private struct RefreshHUDView: View {
         VStack(spacing: 12) {
             Image(systemName: message.success ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .font(.system(size: 48, weight: .regular))
-                .foregroundStyle(.white)
+                .foregroundColor(.white)
             Text(message.text)
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.white)
+                .foregroundColor(.white)
         }
         .padding(.vertical, 26)
         .padding(.horizontal, 46)
@@ -285,11 +355,11 @@ private struct PriceTabButton: View {
                 Text(title)
                     .frame(maxWidth: .infinity)
                     .font(.system(size: 15, weight: active ? .semibold : .regular))
-                    .foregroundStyle(active ? AppColor.orangeLight : AppColor.sub)
+                    .foregroundColor(active ? AppColor.orangeLight : AppColor.sub)
                     .padding(.bottom, 10)
                 Rectangle()
                     .frame(height: active ? 2 : 0)
-                    .foregroundStyle(AppColor.orangeLight)
+                    .foregroundColor(AppColor.orangeLight)
             }
         }
         .buttonStyle(.plain)
@@ -301,24 +371,61 @@ private struct HeroCard: View {
     let forecastText: String
     let refreshStatus: RefreshStatus
     let refreshTime: String
+    let isLocating: Bool
+    let locateHint: String
     let onRegion: () -> Void
+    let onLocate: () -> Void
     let onNext: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Button(action: onRegion) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "location.fill")
-                            .font(.system(size: 12))
-                        Text(region.name)
-                            .font(.system(size: 13, weight: .semibold))
-                    }
-                    .foregroundStyle(.white)
-                }
-                .buttonStyle(.plain)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Button(action: onRegion) {
+                            HStack(spacing: 5) {
+                                Image(systemName: "location.fill")
+                                    .font(.system(size: 12))
+                                Text(region.name)
+                                    .font(.system(size: 13, weight: .semibold))
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .opacity(0.85)
+                            }
+                            .foregroundColor(.white)
+                        }
+                        .buttonStyle(.plain)
 
-                Spacer()
+                        // 手动定位按钮：首次启动自动定位后，后续仅点击这里触发
+                        Button(action: onLocate) {
+                            Group {
+                                if isLocating {
+                                    ProgressView()
+                                        .scaleEffect(0.55)
+                                } else {
+                                    Image(systemName: "location.circle")
+                                        .font(.system(size: 15, weight: .semibold))
+                                }
+                            }
+                            .foregroundColor(.white)
+                            .frame(width: 26, height: 26)
+                            .background(Color.white.opacity(0.2))
+                            .clipShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isLocating)
+                        .accessibilityLabel("自动定位当前位置")
+                    }
+
+                    if !locateHint.isEmpty {
+                        Text(locateHint)
+                            .font(.system(size: 10))
+                            .foregroundColor(.white.opacity(0.88))
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 6)
 
                 HStack(spacing: 5) {
                     if refreshStatus == .loading {
@@ -336,20 +443,20 @@ private struct HeroCard: View {
                     }
                 }
                 .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundColor(.white.opacity(0.9))
             }
 
             VStack(spacing: 2) {
                 Text("92号汽油")
                     .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.92))
+                    .foregroundColor(.white.opacity(0.92))
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text("¥").font(.system(size: 24, weight: .semibold))
                     Text(region.price("92").priceText)
                         .font(.system(size: 46, weight: .bold))
                     Text("元/升")
                         .font(.system(size: 13))
-                        .foregroundStyle(.white.opacity(0.9))
+                        .foregroundColor(.white.opacity(0.9))
                 }
             }
             .frame(maxWidth: .infinity)
@@ -364,7 +471,7 @@ private struct HeroCard: View {
 
             Rectangle()
                 .frame(height: 1)
-                .foregroundStyle(.white.opacity(0.25))
+                .foregroundColor(.white.opacity(0.25))
                 .padding(.top, 16)
 
             Button(action: onNext) {
@@ -381,13 +488,13 @@ private struct HeroCard: View {
                             .font(.system(size: 12))
                     }
                     .font(.system(size: 12))
-                    .foregroundStyle(.white)
+                    .foregroundColor(.white)
                     .padding(.top, 12)
 
                     Text(forecastText)
                         .font(.system(size: 11))
                         .lineSpacing(4)
-                        .foregroundStyle(.white.opacity(0.92))
+                        .foregroundColor(.white.opacity(0.92))
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 7)
@@ -399,8 +506,8 @@ private struct HeroCard: View {
         .padding(18)
         .background(
             LinearGradient(
-                colors: [Color(uiColor: UIColor(red: 1, green: 0.62, blue: 0.14, alpha: 1)),
-                         Color(uiColor: UIColor(red: 1, green: 0.48, blue: 0, alpha: 1))],
+                colors: [Color(red: 1, green: 0.62, blue: 0.14),
+                         Color(red: 1, green: 0.48, blue: 0)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -420,13 +527,13 @@ private struct MiniPrice: View {
         VStack(spacing: 4) {
             Text(title)
                 .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundColor(.white.opacity(0.85))
             Text("¥\(value.priceText)")
                 .font(.system(size: 17, weight: .bold))
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-        .background(.white.opacity(0.22))
+        .background(Color.white.opacity(0.22))
         .cornerRadius(14)
     }
 }
@@ -439,17 +546,17 @@ private struct DetailView: View {
             VStack(spacing: 0) {
                 ForEach(region.prices) { item in
                     HStack {
-                        Image(systemName: "fuelpump.fill")
-                            .foregroundStyle(AppColor.orangeLight)
+                        Image(systemName: "drop.fill")
+                            .foregroundColor(AppColor.orangeLight)
                         Text(item.name)
                             .font(.system(size: 15))
                         Spacer()
                         Text("¥\(item.price.priceText)")
                             .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(AppColor.orangeLight)
+                            .foregroundColor(AppColor.orangeLight)
                         Text("元/升")
                             .font(.system(size: 11))
-                            .foregroundStyle(AppColor.sub)
+                            .foregroundColor(AppColor.sub)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
@@ -463,7 +570,7 @@ private struct DetailView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 7) {
                     Image(systemName: "info.circle")
-                        .foregroundStyle(AppColor.orangeLight)
+                        .foregroundColor(AppColor.orangeLight)
                     Text("说明").font(.system(size: 14, weight: .semibold))
                 }
                 VStack(alignment: .leading, spacing: 6) {
@@ -474,7 +581,7 @@ private struct DetailView: View {
                 }
                 .font(.system(size: 12))
                 .lineSpacing(4)
-                .foregroundStyle(AppColor.sub)
+                .foregroundColor(AppColor.sub)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
@@ -487,40 +594,112 @@ private struct DetailView: View {
 
 private struct RegionSheet: View {
     let selected: String
+    let defaultName: String
     let onSelect: (String) -> Void
+
+    @State private var query = ""
+
+    private var rows: [NationalPrice] {
+        let base = ProvinceDirectory.sorted(NationalSnapshot.rows)
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return base }
+        return base.filter { ProvinceDirectory.matches($0, query: q) }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             Text("选择地区")
                 .font(.system(size: 15, weight: .semibold))
-                .padding(.top, 12)
+                .padding(.top, 14)
                 .padding(.bottom, 10)
 
-            ForEach(SampleData.regions) { region in
-                Button {
-                    onSelect(region.name)
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(region.name)
-                            Text("92号 ¥\(region.price("92").priceText)")
-                                .font(.system(size: 11))
-                                .foregroundStyle(AppColor.sub)
-                        }
-                        Spacer()
-                        if region.name == selected {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(AppColor.orange)
-                        }
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 13))
+                    .foregroundColor(AppColor.sub)
+                TextField("搜索省份 / 城市，如 湖南、北京、广州", text: $query)
+                    .font(.system(size: 14))
+                    .foregroundColor(.white)
+                    .compatSearchField()
+                if !query.isEmpty {
+                    Button {
+                        query = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(AppColor.sub)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 13)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("清空搜索")
                 }
-                .buttonStyle(.plain)
-                Divider().background(AppColor.line).padding(.leading, 20)
             }
-            Spacer()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color.white.opacity(0.06))
+            .cornerRadius(12)
+            .padding(.horizontal, 16)
+
+            Text("点击地区即可设为默认地址 · 当前默认：\(defaultName)")
+                .font(.system(size: 11))
+                .foregroundColor(AppColor.sub)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 4)
+
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(rows) { row in
+                        Button {
+                            onSelect(row.region)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack(spacing: 6) {
+                                        Text(row.region)
+                                            .font(.system(size: 15, weight: .medium))
+                                            .foregroundColor(.white)
+                                        if row.region == defaultName {
+                                            Text("默认")
+                                                .font(.system(size: 10, weight: .semibold))
+                                                .foregroundColor(AppColor.orangeLight)
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(AppColor.orange.opacity(0.18))
+                                                .cornerRadius(5)
+                                        }
+                                    }
+                                    Text("\(row.fullName) · 92号 ¥\(row.priceText("92"))")
+                                        .font(.system(size: 11))
+                                        .foregroundColor(AppColor.sub)
+                                }
+                                Spacer()
+                                if row.region == selected {
+                                    Image(systemName: "checkmark")
+                                        .foregroundColor(AppColor.orange)
+                                }
+                            }
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 12)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        Divider().background(AppColor.line).padding(.leading, 20)
+                    }
+
+                    if rows.isEmpty {
+                        VStack(spacing: 6) {
+                            Text("没有找到「\(query)」相关的地区")
+                                .font(.system(size: 14, weight: .semibold))
+                            Text("试试输入省份或城市名，例如 湖南、北京、广州")
+                                .font(.system(size: 12))
+                                .foregroundColor(AppColor.sub)
+                        }
+                        .padding(.vertical, 28)
+                    }
+                }
+            }
+            .compatScrollDismissKeyboard()
         }
-        .background(AppColor.card)
+        .background(AppColor.card.ignoresSafeArea())
     }
 }

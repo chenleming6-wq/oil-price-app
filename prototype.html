@@ -226,6 +226,39 @@
   .modal-text{font-size:13px;color:var(--sub);line-height:1.7}
   .modal-btn{margin-top:20px;width:100%;padding:11px;border:0;border-radius:12px;background:var(--orange-2);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
 
+  /* 底部 Tab 栏（参考首页/附近油站/设置） */
+  .app{padding-bottom:80px}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;align-items:stretch;padding-bottom:14px;background:rgba(18,18,20,.96);backdrop-filter:blur(14px);border-top:.5px solid var(--line);z-index:36}
+  .tabbar button{flex:1;background:none;border:0;color:var(--sub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;padding:6px 0 0;cursor:pointer}
+  .tabbar button.active{color:var(--orange)}
+  .tabbar svg{width:21px;height:21px}
+
+  /* 刷新 HUD：黑色圆角卡片 + 白色圆形图标 + 文案 */
+  .hud{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) scale(.92);background:rgba(0,0,0,.86);border:.5px solid rgba(255,255,255,.08);border-radius:20px;padding:24px 44px;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:95;opacity:0;pointer-events:none;transition:.18s;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .hud.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .hud .ic{width:46px;height:46px;border-radius:50%;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;line-height:1}
+  .hud .txt{font-size:15px;font-weight:500;color:#fff}
+
+  /* 附近油站 */
+  .near-chip{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--orange);background:none;border:0;cursor:pointer;padding:4px}
+  .station{background:var(--card);border-radius:18px;margin:12px 16px;padding:14px 16px}
+  .station-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .station-name{font-size:16px;font-weight:600;color:#fff}
+  .station-sub{font-size:12px;color:var(--orange-2);margin-top:4px}
+  .station-dist{text-align:right;flex:0 0 auto}
+  .station-dist b{display:block;font-size:15px;color:var(--orange-2)}
+  .station-dist span{font-size:11px;color:var(--sub)}
+  .station-addr{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--sub);margin-top:12px;line-height:1.5}
+  .station-btns{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .st-call{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.08);color:var(--orange-2);border-radius:16px;padding:8px 14px;font-size:13px;text-decoration:none}
+  .st-nav{display:flex;align-items:center;gap:5px;background:var(--orange);color:#fff;border-radius:17px;padding:9px 18px;font-size:13px;font-weight:600;text-decoration:none}
+  .near-search{width:100%;background:var(--card);border:0;border-radius:12px;padding:10px 12px;color:#fff;font-size:14px;outline:none;box-sizing:border-box}
+  .set-row{display:flex;align-items:center;gap:10px;padding:12px 0}
+  .set-row .ic{color:var(--orange-2);font-size:15px;width:20px;text-align:center}
+  .set-row .t{font-size:14px;color:#fff}
+  .set-row .v{font-size:12px;color:var(--sub);margin-top:2px}
+  .set-div{height:1px;background:var(--line)}
+
   @media (max-width:520px){
     .stage{padding:0;width:100%}
     .preview-label,.switcher,.hint{display:none}
@@ -389,7 +422,68 @@
         <div id="roundList"></div>
         <div style="height:24px"></div>
       </section>
+
+      <!-- 附近油站 -->
+      <section class="screen" id="screen-nearby">
+        <div class="nav">
+          <div class="nav-left" style="width:auto">
+            <button class="near-chip" id="radiusBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4l2.5 2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              5公里
+            </button>
+          </div>
+          <div class="nav-title">附近油站</div>
+          <div class="nav-right">
+            <button class="icon-btn" id="nearSearchBtn" aria-label="搜索" style="color:var(--orange)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.2-3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="nearSearchWrap" style="display:none;margin:10px 16px 0">
+          <input class="near-search" id="nearSearch" placeholder="搜索油站名称或地址" />
+        </div>
+        <div id="stationList"></div>
+        <div style="height:20px"></div>
+      </section>
+
+      <!-- 设置 -->
+      <section class="screen" id="screen-settings">
+        <div class="nav">
+          <div class="nav-left"></div>
+          <div class="nav-title">设置</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="card" style="padding:24px 16px;text-align:center;margin-top:12px">
+          <div class="modal-logo" style="margin-bottom:10px">油</div>
+          <div style="font-size:18px;font-weight:600;color:#fff">油价查询</div>
+          <div style="font-size:12px;color:var(--sub);margin-top:4px">版本 1.0</div>
+        </div>
+        <div class="card" style="padding:4px 16px">
+          <div class="set-row"><span class="ic">☁</span><div><div class="t">油价数据源</div><div class="v">qqsuu 公开油价接口</div></div></div>
+          <div class="set-div"></div>
+          <div class="set-row"><span class="ic">↻</span><div><div class="t">刷新方式</div><div class="v">每次打开或下拉自动获取最新</div></div></div>
+          <div class="set-div"></div>
+          <div class="set-row"><span class="ic">◎</span><div><div class="t">附近油站</div><div class="v">系统地图检索附近加油站</div></div></div>
+        </div>
+        <div style="text-align:center;font-size:12px;color:var(--sub);margin-top:16px">由陈乐明设计开发，仅供自用</div>
+      </section>
     </div>
+
+    <div class="tabbar" id="tabbar">
+      <button data-tab="home" class="active">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1v-9.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        首页
+      </button>
+      <button data-tab="nearby">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16M4 21h12M15 9h2a2 2 0 012 2v7a2 2 0 002 2h0a2 2 0 002-2V9l-3-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        附近油站
+      </button>
+      <button data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H10a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V10a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        设置
+      </button>
+    </div>
+    <div class="hud" id="hud"><div class="ic" id="hudIcon">✓</div><div class="txt" id="hudText">刷新成功</div></div>
 
     <div class="home-indicator"></div>
   </div>
@@ -623,16 +717,57 @@
       }
       renderPrices();
       renderRounds();
-      if(!silent) toast("最新数据已更新");
+      if(!silent){ toast("最新数据已更新"); showHud(true,"刷新成功"); }
     }catch(err){
       const reason=describeError(err);
       setRefreshStatus("error","⚠ 刷新失败");
       const textEl=$("#forecastText");
       if(textEl) textEl.textContent=`获取最新数据失败（${reason}），已显示最近一次数据。`;
-      if(!silent) toast("获取失败："+reason);
+      if(!silent){ toast("获取失败："+reason); showHud(false,"刷新失败"); }
     }finally{
       fetching=false;
     }
+  }
+
+  let hudTimer=null;
+  function showHud(success,text){
+    const el=$("#hud");
+    if(!el) return;
+    $("#hudIcon").textContent=success?"✓":"✕";
+    $("#hudText").textContent=text||(success?"刷新成功":"刷新失败");
+    el.classList.add("show");
+    clearTimeout(hudTimer);
+    hudTimer=setTimeout(()=>el.classList.remove("show"),1600);
+  }
+
+  const STATIONS=[
+    {name:"和顺石油同心加油站",addr:"腾飞路二段176号",phone:"0731-88081234",dist:"1.3km",lat:28.2480,lng:112.8570},
+    {name:"和顺石油杨家湾加油站",addr:"望城大道238号",phone:"0731-88082345",dist:"1.7km",lat:28.2520,lng:112.8610},
+    {name:"中国石化马家河加油站",addr:"高塘岭镇仁和社区",phone:"",dist:"1.9km",lat:28.2560,lng:112.8640},
+    {name:"中国石化玫瑰园加油站",addr:"白沙洲街道马家河村",phone:"0731-88083456",dist:"2.2km",lat:28.2600,lng:112.8700},
+    {name:"和顺石油雷高加油站",addr:"雷锋大道与银星路交汇处",phone:"",dist:"2.6km",lat:28.2660,lng:112.8760}
+  ];
+  let stationQuery="";
+  function renderStations(){
+    const list=$("#stationList");
+    if(!list) return;
+    const q=stationQuery.trim().toLowerCase();
+    const items=STATIONS.filter(s=>!q||s.name.toLowerCase().indexOf(q)>=0||s.addr.indexOf(q)>=0);
+    if(!items.length){
+      list.innerHTML='<div class="card info-card"><div class="info-head">没有找到匹配的油站</div></div>';
+      return;
+    }
+    list.innerHTML=items.map(s=>`<div class="station">
+      <div class="station-head">
+        <div><div class="station-name">${s.name}</div><div class="station-sub">加油站</div></div>
+        <div class="station-dist"><b>${s.dist}</b><span>距离</span></div>
+      </div>
+      <div class="station-addr"><span>ⓘ</span><span>${s.addr}</span></div>
+      <div class="station-btns">
+        ${s.phone?`<a class="st-call" href="tel:${s.phone}">📞 电话</a>`:'<span></span>'}
+        <a class="st-nav" href="https://maps.apple.com/?daddr=${s.lat},${s.lng}&dirflg=d" target="_blank" rel="noopener">🧭 导航</a>
+      </div>
+    </div>`).join("");
   }
 
   function renderPrices(){
@@ -649,10 +784,18 @@
   }
 
   function showScreen(name){
+    const isHome = name==="price" || name==="history" || name==="forecast";
     $("#screen-price").classList.toggle("active",name==="price"||name==="history");
     $("#screen-forecast").classList.toggle("active",name==="forecast");
+    $("#screen-nearby").classList.toggle("active",name==="nearby");
+    $("#screen-settings").classList.toggle("active",name==="settings");
     if(name==="history"||name==="price") switchView(name==="history"?"history":"detail");
     $$(".switcher button").forEach(b=>b.classList.toggle("active",b.dataset.target===name));
+    $$("#tabbar button").forEach(b=>{
+      const on = (isHome && b.dataset.tab==="home") || (name==="nearby" && b.dataset.tab==="nearby") || (name==="settings" && b.dataset.tab==="settings");
+      b.classList.toggle("active",on);
+    });
+    if(name==="nearby") renderStations();
     $("#app").scrollTop=0;
     hideMenus();
   }
@@ -823,8 +966,50 @@
 
   $$(".switcher button").forEach(b=>b.addEventListener("click",()=>showScreen(b.dataset.target)));
 
+  // 底部 Tab 栏
+  const lastHome = "price";
+  $$("#tabbar button").forEach(b=>b.addEventListener("click",()=>{
+    const tab=b.dataset.tab;
+    if(tab==="home") showScreen(lastHome);
+    else if(tab==="nearby") showScreen("nearby");
+    else showScreen("settings");
+  }));
+
+  // 附近油站：搜索与半径切换
+  $("#nearSearchBtn").addEventListener("click",()=>{
+    const wrap=$("#nearSearchWrap");
+    const show=wrap.style.display==="none";
+    wrap.style.display=show?"block":"none";
+    if(show) $("#nearSearch").focus(); else { $("#nearSearch").value=""; stationQuery=""; renderStations(); }
+  });
+  $("#nearSearch").addEventListener("input",e=>{ stationQuery=e.target.value; renderStations(); });
+  const radii=["5公里","10公里","3公里"];
+  let radiusIdx=0;
+  $("#radiusBtn").addEventListener("click",()=>{
+    radiusIdx=(radiusIdx+1)%radii.length;
+    $("#radiusBtn").innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4l2.5 2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> ${radii[radiusIdx]}`;
+    renderStations();
+  });
+
+  // 下拉刷新（原型模拟）：顶部下拉超过阈值触发
+  (function initPullRefresh(){
+    const app=$("#app");
+    if(!app) return;
+    let startY=0, tracking=false;
+    app.addEventListener("touchstart",e=>{
+      if(app.scrollTop<=0 && e.touches.length===1){ startY=e.touches[0].clientY; tracking=true; }
+    },{passive:true});
+    app.addEventListener("touchmove",e=>{
+      if(!tracking) return;
+      const dy=e.touches[0].clientY-startY;
+      if(dy>70 && app.scrollTop<=0){ tracking=false; fetchLatest(false); }
+    },{passive:true});
+    app.addEventListener("touchend",()=>{ tracking=false; },{passive:true});
+  })();
+
   renderPrices();
   renderRounds();
+  renderStations();
   fetchLatest(true);
   window.addEventListener("resize",()=>{hideMenus();renderChart();});
 })();

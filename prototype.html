@@ -562,16 +562,32 @@
   }
 
   async function fetchJson(params){
-    const controller = new AbortController();
-    const timer = setTimeout(()=>controller.abort(),12000);
-    try{
-      const url = API_BASE + "?" + new URLSearchParams(params).toString();
-      const res = await fetch(url,{signal:controller.signal});
-      if(!res.ok) throw new Error("HTTP "+res.status);
-      return await res.json();
-    } finally {
-      clearTimeout(timer);
+    const url = API_BASE + "?" + new URLSearchParams(params).toString();
+    let lastErr;
+    for(let attempt=1;attempt<=3;attempt++){
+      const controller = new AbortController();
+      const timer = setTimeout(()=>controller.abort(),20000);
+      try{
+        const res = await fetch(url,{signal:controller.signal,cache:"no-store"});
+        if(!res.ok) throw new Error("HTTP "+res.status);
+        return await res.json();
+      }catch(e){
+        lastErr=e;
+        if(attempt<3) await new Promise(r=>setTimeout(r,attempt*600));
+      }finally{
+        clearTimeout(timer);
+      }
     }
+    throw lastErr;
+  }
+
+  function describeError(err){
+    const n=(err&&err.name)||"";
+    if(n==="AbortError") return "连接超时";
+    if(n==="TypeError") return "无网络连接或无法连接服务器";
+    const m=(err&&err.message)||"未知错误";
+    if(m.indexOf("HTTP")===0) return "服务器返回 "+m;
+    return m;
   }
 
   function parsePrice(value){
@@ -609,8 +625,11 @@
       renderRounds();
       if(!silent) toast("最新数据已更新");
     }catch(err){
-      setRefreshStatus("error","⚠ 刷新失败，显示最近数据");
-      if(!silent) toast("获取失败，已显示最近一次数据");
+      const reason=describeError(err);
+      setRefreshStatus("error","⚠ 刷新失败");
+      const textEl=$("#forecastText");
+      if(textEl) textEl.textContent=`获取最新数据失败（${reason}），已显示最近一次数据。`;
+      if(!silent) toast("获取失败："+reason);
     }finally{
       fetching=false;
     }

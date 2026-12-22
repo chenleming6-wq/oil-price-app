@@ -1,0 +1,74 @@
+import Foundation
+
+/// 调价窗口日历：根据当前日期实时计算「下次调价」与「剩余天数」，不再写死。
+/// - 已公布的后续窗口：2026-12-24 24:00（历史调价日来自 SampleData.historyDates）；
+/// - 若已知窗口都已过去，则从最后一个窗口起按「10 个工作日」向后推算下一个窗口。
+enum AdjustCalendar {
+    /// 历史数据之后已公布的调价窗口（yyyy-MM-dd）
+    static let upcomingWindows: [String] = ["2026-12-24"]
+
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    /// 下一个调价窗口当天 00:00（调价在当天 24:00 生效，所以当天显示剩余 0 天）
+    static func nextWindowDate(from now: Date = Date()) -> Date {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+
+        var windows: [Date] = []
+        for text in upcomingWindows + SampleData.historyDates {
+            if let date = dayFormatter.date(from: text) {
+                windows.append(calendar.startOfDay(for: date))
+            }
+        }
+        windows.sort()
+
+        if let next = windows.first(where: { $0 >= today }) {
+            return next
+        }
+
+        var cursor = windows.last ?? today
+        repeat {
+            cursor = addWorkingDays(10, to: cursor, calendar: calendar)
+        } while cursor < today
+        return cursor
+    }
+
+    /// 「12月24日 24:00」
+    static func nextAdjustText(from now: Date = Date()) -> String {
+        let target = nextWindowDate(from: now)
+        let parts = Calendar.current.dateComponents([.month, .day], from: target)
+        return "\(parts.month ?? 0)月\(parts.day ?? 0)日 24:00"
+    }
+
+    /// 距下一个调价日还有几个自然日（当天为 0）
+    static func remainDays(from now: Date = Date()) -> Int {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        let target = calendar.startOfDay(for: nextWindowDate(from: now))
+        return max(0, calendar.dateComponents([.day], from: today, to: target).day ?? 0)
+    }
+
+    /// 当前应展示的调价窗口信息
+    static func current(from now: Date = Date()) -> (nextAdjust: String, remainDays: Int) {
+        (nextAdjustText(from: now), remainDays(from: now))
+    }
+
+    /// 往后推 count 个工作日（周一至周五）
+    private static func addWorkingDays(_ count: Int, to date: Date, calendar: Calendar) -> Date {
+        var cursor = date
+        var added = 0
+        while added < count {
+            cursor = calendar.date(byAdding: .day, value: 1, to: cursor) ?? cursor
+            let weekday = calendar.component(.weekday, from: cursor)
+            if weekday != 1 && weekday != 7 {
+                added += 1
+            }
+        }
+        return cursor
+    }
+}

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Combine
 import CoreLocation
 import MapKit
@@ -415,6 +416,25 @@ private struct StationCard: View {
     }
 
     private func navigate() {
+        let lat = station.coordinate.latitude
+        let lon = station.coordinate.longitude
+        let encodedName = station.name
+            .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let source = "OilPriceApp"
+
+        // 默认高德地图导航：依次尝试高德的两个 URL Scheme（scheme 已在 Info.plist 声明）
+        let amapURLs = [
+            "iosamap://path?sourceApplication=\(source)&dlat=\(lat)&dlon=\(lon)&dname=\(encodedName)&dev=0&t=0",
+            "amapuri://route/plan/?sourceApplication=\(source)&dlat=\(lat)&dlon=\(lon)&dname=\(encodedName)&dev=0&t=0"
+        ]
+        for string in amapURLs {
+            if let url = URL(string: string), UIApplication.shared.canOpenURL(url) {
+                UIApplication.shared.open(url)
+                return
+            }
+        }
+
+        // 未安装高德地图时，回退到系统「地图」导航
         let placemark = MKPlacemark(coordinate: station.coordinate)
         let item = MKMapItem(placemark: placemark)
         item.name = station.name

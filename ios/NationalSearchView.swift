@@ -14,7 +14,6 @@ struct NationalSearchView: View {
     @State private var filter: NationFilter = .all
     @State private var loading = true
     @State private var hud: HUDMessage?
-    @FocusState private var searchFocused: Bool
 
     var body: some View {
         ZStack {
@@ -48,7 +47,7 @@ struct NationalSearchView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 36)
             }
-            .scrollDismissesKeyboard(.immediately)
+            .compatScrollDismissKeyboard()
             .modifier(SearchAlwaysBounce())
 
             if let hud {
@@ -56,7 +55,7 @@ struct NationalSearchView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
         }
-        .animation(.spring(response: 0.28, dampingFraction: 0.82), value: hud)
+        .compatAnimation(.spring(response: 0.28, dampingFraction: 0.82), value: hud)
         .navigationTitle("全国油价")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -65,18 +64,18 @@ struct NationalSearchView: View {
                     Task { await load(showHUD: true) }
                 } label: {
                     Image(systemName: "arrow.clockwise")
-                        .foregroundStyle(AppColor.orange)
+                        .foregroundColor(AppColor.orange)
                 }
                 .accessibilityLabel("刷新全国油价")
             }
         }
-        .refreshable {
+        .compatRefreshable {
             let work = Task { @MainActor in
                 await load(showHUD: true)
             }
             await work.value
         }
-        .task {
+        .compatTask {
             if board == nil { await load() }
         }
     }
@@ -128,20 +127,17 @@ struct NationalSearchView: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(AppColor.sub)
+                .foregroundColor(AppColor.sub)
             TextField("搜索省份 / 城市，如 湖南、北京、广州", text: $query)
                 .font(.system(size: 15))
-                .foregroundStyle(.white)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-                .focused($searchFocused)
+                .foregroundColor(.white)
+                .compatSearchField()
             if !query.isEmpty {
                 Button {
                     query = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(AppColor.sub)
+                        .foregroundColor(AppColor.sub)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("清空搜索")
@@ -161,7 +157,7 @@ struct NationalSearchView: View {
                 } label: {
                     Text(item.rawValue)
                         .font(.system(size: 12, weight: filter == item ? .semibold : .regular))
-                        .foregroundStyle(filter == item ? .white : AppColor.sub)
+                        .foregroundColor(filter == item ? .white : AppColor.sub)
                         .padding(.horizontal, 13)
                         .padding(.vertical, 7)
                         .background(filter == item ? AppColor.orange : AppColor.card)
@@ -180,13 +176,13 @@ struct NationalSearchView: View {
                     .font(.system(size: 15, weight: .semibold))
                 Text("数据日期 \(board.updatedAt) · 来源 \(board.sourceName)")
                     .font(.system(size: 11))
-                    .foregroundStyle(AppColor.sub)
+                    .foregroundColor(AppColor.sub)
             }
             Spacer()
             if board.offline {
                 Text("离线快照")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(AppColor.orangeLight)
+                    .foregroundColor(AppColor.orangeLight)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(AppColor.orange.opacity(0.16))
@@ -194,7 +190,7 @@ struct NationalSearchView: View {
             } else if !board.failures.isEmpty {
                 Text("已切换备用源")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(AppColor.orangeLight)
+                    .foregroundColor(AppColor.orangeLight)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(AppColor.orange.opacity(0.16))
@@ -210,15 +206,15 @@ struct NationalSearchView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Image(systemName: "wifi.exclamationmark")
-                    .foregroundStyle(AppColor.orangeLight)
+                    .foregroundColor(AppColor.orangeLight)
                 Text("在线接口暂时不可用，当前显示内置离线快照")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundColor(.white)
             }
             if !board.failures.isEmpty {
                 Text(board.failures.joined(separator: "；"))
                     .font(.system(size: 10))
-                    .foregroundStyle(AppColor.sub)
+                    .foregroundColor(AppColor.sub)
                     .lineLimit(2)
             }
         }
@@ -233,7 +229,7 @@ struct NationalSearchView: View {
             ProgressView()
             Text("正在获取全国油价…")
                 .font(.system(size: 12))
-                .foregroundStyle(AppColor.sub)
+                .foregroundColor(AppColor.sub)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 40)
@@ -247,7 +243,7 @@ struct NationalSearchView: View {
                 .font(.system(size: 14, weight: .semibold))
             Text("试试输入省份或城市名，例如 湖南、北京、广州")
                 .font(.system(size: 12))
-                .foregroundStyle(AppColor.sub)
+                .foregroundColor(AppColor.sub)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 32)
@@ -263,7 +259,7 @@ struct NationalSearchView: View {
             Text("· 涨跌额取最近一次实际调价（非搁浅）的变化，仅供参考")
         }
         .font(.system(size: 11))
-        .foregroundStyle(AppColor.sub)
+        .foregroundColor(AppColor.sub)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 4)
         .padding(.top, 6)
@@ -287,15 +283,15 @@ private struct NationalPriceCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.region)
                         .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundColor(.white)
                     Text(item.fullName)
                         .font(.system(size: 11))
-                        .foregroundStyle(AppColor.sub)
+                        .foregroundColor(AppColor.sub)
                 }
                 Spacer()
                 Text(item.changeText)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(changeColor)
+                    .foregroundColor(changeColor)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 5)
                     .background(changeColor.opacity(0.14))
@@ -320,7 +316,7 @@ private struct NationalPriceCard: View {
                 }
                 Spacer()
             }
-            .foregroundStyle(AppColor.sub)
+            .foregroundColor(AppColor.sub)
         }
         .padding(14)
         .background(AppColor.card)
@@ -331,10 +327,10 @@ private struct NationalPriceCard: View {
         VStack(spacing: 4) {
             Text(title)
                 .font(.system(size: 10))
-                .foregroundStyle(AppColor.sub)
+                .foregroundColor(AppColor.sub)
             Text(value)
                 .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(highlighted ? AppColor.orangeLight : .white)
+                .foregroundColor(highlighted ? AppColor.orangeLight : .white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
@@ -364,10 +360,10 @@ private struct SearchHUDView: View {
         VStack(spacing: 12) {
             Image(systemName: message.success ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .font(.system(size: 44, weight: .regular))
-                .foregroundStyle(.white)
+                .foregroundColor(.white)
             Text(message.text)
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.white)
+                .foregroundColor(.white)
                 .multilineTextAlignment(.center)
         }
         .padding(.vertical, 24)

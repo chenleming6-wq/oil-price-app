@@ -32,14 +32,14 @@ struct ForecastView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 7) {
                             Image(systemName: "info.circle")
-                                .foregroundStyle(AppColor.orangeLight)
+                                .foregroundColor(AppColor.orangeLight)
                             Text("2026年全年油价调整时间表")
                                 .font(.system(size: 14, weight: .semibold))
                         }
                         Text("国内成品油价格调整周期为 10 个工作日，每次调价生效时间为调价日当天 24:00（即次日零时）")
                             .font(.system(size: 12))
                             .lineSpacing(4)
-                            .foregroundStyle(AppColor.sub)
+                            .foregroundColor(AppColor.sub)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
@@ -53,7 +53,7 @@ struct ForecastView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 40)
             }
-            .refreshable {
+            .compatRefreshable {
                 // 与首页一致：用非结构化任务执行刷新，避免下拉手势结束时系统取消刷新任务
                 let work = Task { @MainActor in
                     await refresh(showHUD: true)
@@ -66,7 +66,7 @@ struct ForecastView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
         }
-        .animation(.spring(response: 0.28, dampingFraction: 0.82), value: hud)
+        .compatAnimation(.spring(response: 0.28, dampingFraction: 0.82), value: hud)
         .navigationTitle("油价调整预测")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -82,7 +82,7 @@ struct ForecastView: View {
                 } label: {
                     Text(filter)
                         .font(.system(size: 15))
-                        .foregroundStyle(AppColor.orange)
+                        .foregroundColor(AppColor.orange)
                 }
             }
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -90,7 +90,7 @@ struct ForecastView: View {
                     bellOn.toggle()
                 } label: {
                     Image(systemName: bellOn ? "bell.fill" : "bell")
-                        .foregroundStyle(AppColor.orange)
+                        .foregroundColor(AppColor.orange)
                 }
             }
         }
@@ -174,10 +174,10 @@ private struct ForecastHUDView: View {
         VStack(spacing: 12) {
             Image(systemName: message.success ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .font(.system(size: 44, weight: .regular))
-                .foregroundStyle(.white)
+                .foregroundColor(.white)
             Text(message.text)
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.white)
+                .foregroundColor(.white)
                 .multilineTextAlignment(.center)
         }
         .padding(.vertical, 24)
@@ -203,7 +203,7 @@ private struct RoundCard: View {
             HStack {
                 Text("第\(round.no)轮")
                     .font(.system(size: 11))
-                    .foregroundStyle(AppColor.orangeLight)
+                    .foregroundColor(AppColor.orangeLight)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 5)
                     .background(AppColor.orange.opacity(0.14))
@@ -213,7 +213,7 @@ private struct RoundCard: View {
 
                 Text("\(statusSymbol(round.status)) \(round.status.rawValue)")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(statusColor(round.status))
+                    .foregroundColor(statusColor(round.status))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(statusColor(round.status).opacity(0.15))
@@ -226,7 +226,7 @@ private struct RoundCard: View {
                 Spacer()
                 Text(round.weekday)
                     .font(.system(size: 12))
-                    .foregroundStyle(AppColor.sub)
+                    .foregroundColor(AppColor.sub)
             }
 
             HStack(spacing: 6) {
@@ -235,16 +235,16 @@ private struct RoundCard: View {
                 Text("生效时间: 24:00")
             }
             .font(.system(size: 12))
-            .foregroundStyle(AppColor.sub)
+            .foregroundColor(AppColor.sub)
 
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "chart.line.uptrend.xyaxis")
                     .font(.system(size: 12))
-                    .foregroundStyle(AppColor.orangeLight)
+                    .foregroundColor(AppColor.orangeLight)
                 Text(round.reason)
                     .font(.system(size: 12))
                     .lineSpacing(3)
-                    .foregroundStyle(Color(uiColor: UIColor(red: 0.72, green: 0.72, blue: 0.74, alpha: 1)))
+                    .foregroundColor(Color(red: 0.72, green: 0.72, blue: 0.74))
                 Spacer(minLength: 0)
             }
 
@@ -255,7 +255,7 @@ private struct RoundCard: View {
                         let sign = change >= 0 ? "+" : ""
                         Text("\(names[index]) \(sign)\(change.priceText)")
                             .font(.system(size: 11))
-                            .foregroundStyle(change >= 0 ? Color(uiColor: UIColor(red: 1, green: 0.48, blue: 0.44, alpha: 1)) : AppColor.green)
+                            .foregroundColor(change >= 0 ? Color(red: 1, green: 0.48, blue: 0.44) : AppColor.green)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 6)
                             .background((change >= 0 ? AppColor.red : AppColor.green).opacity(0.12))

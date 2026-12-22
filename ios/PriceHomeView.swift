@@ -98,53 +98,45 @@ struct PriceHomeView: View {
     @MainActor
     private func refresh() async {
         do {
-            async let priceResponse = OilPriceService.fetchPrice(province: region.name)
-            async let forecastResponse = OilPriceService.fetchForecast()
-            let priceData = try await priceResponse
-            let forecastData = try await forecastResponse
-
-            var updated = region
-            if let prices = priceData.data?.prices {
-                let nameToKey = ["92号汽油":"92", "95号汽油":"95", "98号汽油":"98", "0号柴油":"0"]
-
-                let newPrices = region.prices.map { item -> FuelPrice in
-                    guard let name = nameToKey.first(where: { $0.value == item.key })?.key,
-                          let raw = prices[name],
-                          let value = Self.parsePrice(raw) else { return item }
-                    return FuelPrice(key: item.key, name: item.name, price: value)
-                }
-                var newHistory = region.history
-                if !newHistory.isEmpty {
-                    var last = newHistory[newHistory.count - 1]
-                    for (name, idx) in [("92号汽油",0), ("95号汽油",1), ("98号汽油",2), ("0号柴油",3)] {
-                        if let raw = prices[name], let value = Self.parsePrice(raw) {
-                            last[idx] = value
-                        }
-                    }
-                    newHistory[newHistory.count - 1] = last
-                }
-
-                let formatter = DateFormatter()
-                formatter.dateFormat = "HH:mm"
-                updated = RegionPrices(
-                    name: region.name,
-                    prices: newPrices,
-                    updateDate: "实时获取 " + formatter.string(from: Date()),
-                    nextAdjust: Self.parseNextAdjustment(priceData.data?.nextAdjustment ?? "") ?? region.nextAdjust,
-                    remainDays: forecastData.data?.daysRemaining ?? region.remainDays,
-                    history: newHistory
-                )
+            let response = try await OilPriceService.fetchPrice(province: region.name)
+            guard let prices = response.data else {
+                forecastText = "获取最新数据失败，已显示最近一次数据。"
+                return
             }
 
-            region = updated
+            let keyToValue: [String: Double?] = [
+                "92": Self.parsePrice(prices.p92 ?? ""),
+                "95": Self.parsePrice(prices.p95 ?? ""),
+                "98": Self.parsePrice(prices.p98 ?? ""),
+                "0": Self.parsePrice(prices.p0 ?? "")
+            ]
 
-            if let prediction = forecastData.data?.prediction {
-                let direction = prediction.direction ?? "未知"
-                let emoji = prediction.directionEmoji ?? ""
-                let ton = prediction.estimatedChangePerTon ?? 0
-                let liter = prediction.estimatedChangePerLiter ?? 0
-                let analysis = prediction.analysis ?? ""
-                forecastText = "最新预测：\(direction) \(emoji)，预计每吨 \(ton) 元、每升 \(liter) 元。\(analysis)（来源：ApiZero 实时数据）"
+            let newPrices = region.prices.map { item -> FuelPrice in
+                guard let value = keyToValue[item.key] ?? nil else { return item }
+                return FuelPrice(key: item.key, name: item.name, price: value)
+            }
+            var newHistory = region.history
+            if !newHistory.isEmpty {
+                var last = newHistory[newHistory.count - 1]
+                for (key, idx) in [("92", 0), ("95", 1), ("98", 2), ("0", 3)] {
+                    if let value = keyToValue[key] ?? nil { last[idx] = value }
+                }
+                newHistory[newHistory.count - 1] = last
+            }
+
+            let formatter = DateFormatter()
+            formatter.dateFormat = "HH:mm"
+            region = RegionPrices(
+                name: region.name,
+                prices: newPrices,
+                updateDate: "实时获取 " + formatter.string(from: Date()),
+                nextAdjust: region.nextAdjust,
+                remainDays: region.remainDays,
+                history: newHistory
+            )
+
+            if let time = prices.time, !time.isEmpty {
+                forecastText = "数据时间：\(time)。价格来源：qqsuu 公开油价接口，实际价格以加油站公示为准。"
             }
         } catch {
             forecastText = "获取最新数据失败，已显示最近一次数据。"
@@ -152,19 +144,8 @@ struct PriceHomeView: View {
     }
 
     private static func parsePrice(_ raw: String) -> Double? {
-        Double(raw.components(separatedBy: " ").first ?? "")
-    }
-
-    private static func parseNextAdjustment(_ text: String) -> String? {
-        guard let regex = try? NSRegularExpression(pattern: "(\\d{1,2})月(\\d{1,2})日(\\d{1,2})时"),
-              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              match.numberOfRanges >= 4 else { return nil }
-        func value(at index: Int) -> String? {
-            guard let range = Range(match.range(at: index), in: text) else { return nil }
-            return String(text[range])
-        }
-        guard let month = value(at: 1), let day = value(at: 2), let hour = value(at: 3) else { return nil }
-        return "\(month)月\(day)日 \(hour):00"
+        let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return Double(cleaned)
     }
 }
 

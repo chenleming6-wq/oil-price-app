@@ -43,7 +43,7 @@ struct HistoryView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                             .background(item == period ? AppColor.orange : Color.clear)
-                            .foregroundStyle(item == period ? .white : AppColor.sub)
+                            .foregroundColor(item == period ? .white : AppColor.sub)
                             .cornerRadius(9)
                     }
                     .buttonStyle(.plain)
@@ -61,12 +61,12 @@ struct HistoryView: View {
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "arrow.left.arrow.right")
-                                .foregroundStyle(AppColor.orangeLight)
+                                .foregroundColor(AppColor.orangeLight)
                             Text("\(fuelLabel)价格走势")
                                 .font(.system(size: 15, weight: .semibold))
                             Image(systemName: "chevron.down")
                                 .font(.system(size: 11))
-                                .foregroundStyle(AppColor.sub)
+                                .foregroundColor(AppColor.sub)
                         }
                     }
                     .buttonStyle(.plain)
@@ -75,7 +75,7 @@ struct HistoryView: View {
 
                     Text((percent >= 0 ? "↗ +" : "↘ ") + String(format: "%.2f%%", percent))
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(percent >= 0 ? AppColor.red : AppColor.green)
+                        .foregroundColor(percent >= 0 ? AppColor.red : AppColor.green)
                 }
 
                 StepChartView(values: values)
@@ -88,7 +88,7 @@ struct HistoryView: View {
                     Text(labels[2])
                 }
                 .font(.system(size: 10))
-                .foregroundStyle(.gray)
+                .foregroundColor(.gray)
             }
             .padding(14)
             .darkCard()
@@ -100,7 +100,7 @@ struct HistoryView: View {
                     Spacer()
                     Text("● 最新")
                         .font(.system(size: 10))
-                        .foregroundStyle(AppColor.orangeLight)
+                        .foregroundColor(AppColor.orangeLight)
                 }
 
                 HStack(spacing: 0) {
@@ -108,10 +108,10 @@ struct HistoryView: View {
                         VStack(spacing: 4) {
                             Text(item.name == "0号柴油" ? "0号柴油" : item.key == "92" ? "92号" : item.key == "95" ? "95号" : "98号")
                                 .font(.system(size: 11))
-                                .foregroundStyle(AppColor.sub)
+                                .foregroundColor(AppColor.sub)
                             Text(item.price.priceText)
                                 .font(.system(size: 16, weight: .bold))
-                                .foregroundStyle(AppColor.orangeLight)
+                                .foregroundColor(AppColor.orangeLight)
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -197,7 +197,7 @@ private struct StepChartView: View {
 
                 Text(rawMax.priceText)
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundColor(.white)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
                     .background(AppColor.red)
@@ -206,7 +206,7 @@ private struct StepChartView: View {
 
                 Text(rawMin.priceText)
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundColor(.white)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
                     .background(AppColor.green)

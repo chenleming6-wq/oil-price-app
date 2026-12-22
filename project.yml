@@ -23,6 +23,7 @@ targets:
         CFBundleDisplayName: 油价查询
         CFBundleName: OilPriceApp
         LSRequiresIPhoneOS: true
+        NSLocationWhenInUseUsageDescription: 用于查找您附近的加油站并计算距离
         UIRequiredDeviceCapabilities:
           - arm64
         UISupportedInterfaceOrientations:

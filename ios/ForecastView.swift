@@ -2,14 +2,21 @@ import SwiftUI
 
 struct ForecastView: View {
     let region: RegionPrices
+    /// 进入页面时只算一次，避免 body 反复重算 23 轮记录（这是进入慢的主因）
+    private let allRounds: [AdjustmentRound]
 
     @State private var filter = "全部"
     @State private var bellOn = false
 
     private let filters = ["全部", "上调", "下调", "搁浅"]
 
+    init(region: RegionPrices) {
+        self.region = region
+        self.allRounds = SampleData.rounds(for: region)
+    }
+
     private var filteredRounds: [AdjustmentRound] {
-        SampleData.rounds(for: region).filter { filter == "全部" || $0.status.rawValue == filter }
+        filter == "全部" ? allRounds : allRounds.filter { $0.status.rawValue == filter }
     }
 
     var body: some View {

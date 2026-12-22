@@ -5,12 +5,21 @@ enum PriceTab {
     case history
 }
 
+enum RefreshStatus: Equatable {
+    case idle
+    case loading
+    case success
+    case failure
+}
+
 struct PriceHomeView: View {
     @State private var region = SampleData.regions[0]
     @State private var tab: PriceTab = .detail
     @State private var showRegionSheet = false
     @State private var showForecast = false
     @State private var showVersion = false
+    @State private var refreshStatus: RefreshStatus = .idle
+    @State private var refreshTime = ""
     @State private var forecastText = "2026年12月10日国内成品油价格不作调整，未调金额纳入下次调价时累加或冲抵。下一个调价窗口为 12月24日 24:00，实际结果以国家发改委公告为准。"
 
     var body: some View {
@@ -20,7 +29,8 @@ struct PriceHomeView: View {
 
                 ScrollView {
                     VStack(spacing: 0) {
-                        HeroCard(region: region, forecastText: forecastText) {
+                        HeroCard(region: region, forecastText: forecastText,
+                                 refreshStatus: refreshStatus, refreshTime: refreshTime) {
                             showRegionSheet = true
                         } onNext: {
                             showForecast = true
@@ -103,9 +113,11 @@ struct PriceHomeView: View {
 
     @MainActor
     private func refresh() async {
+        refreshStatus = .loading
         do {
             let response = try await OilPriceService.fetchPrice(province: region.name)
             guard let prices = response.data else {
+                refreshStatus = .failure
                 forecastText = "获取最新数据失败，已显示最近一次数据。"
                 return
             }
@@ -132,19 +144,22 @@ struct PriceHomeView: View {
 
             let formatter = DateFormatter()
             formatter.dateFormat = "HH:mm"
+            refreshTime = formatter.string(from: Date())
             region = RegionPrices(
                 name: region.name,
                 prices: newPrices,
-                updateDate: "实时获取 " + formatter.string(from: Date()),
+                updateDate: "实时获取 " + refreshTime,
                 nextAdjust: region.nextAdjust,
                 remainDays: region.remainDays,
                 history: newHistory
             )
+            refreshStatus = .success
 
             if let time = prices.time, !time.isEmpty {
                 forecastText = "数据时间：\(time)。价格来源：qqsuu 公开油价接口，实际价格以加油站公示为准。"
             }
         } catch {
+            refreshStatus = .failure
             forecastText = "获取最新数据失败，已显示最近一次数据。"
         }
     }
@@ -180,6 +195,8 @@ private struct PriceTabButton: View {
 private struct HeroCard: View {
     let region: RegionPrices
     let forecastText: String
+    let refreshStatus: RefreshStatus
+    let refreshTime: String
     let onRegion: () -> Void
     let onNext: () -> Void
 
@@ -199,9 +216,23 @@ private struct HeroCard: View {
 
                 Spacer()
 
-                Text("生效于: \(region.updateDate)")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.9))
+                HStack(spacing: 5) {
+                    if refreshStatus == .loading {
+                        ProgressView()
+                            .scaleEffect(0.6)
+                        Text("刷新中…")
+                    } else if refreshStatus == .success {
+                        Image(systemName: "checkmark.circle.fill")
+                        Text("刷新成功 \(refreshTime)")
+                    } else if refreshStatus == .failure {
+                        Image(systemName: "exclamationmark.circle.fill")
+                        Text("刷新失败")
+                    } else {
+                        Text("生效于: \(region.updateDate)")
+                    }
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.9))
             }
 
             VStack(spacing: 2) {

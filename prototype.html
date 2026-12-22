@@ -96,7 +96,13 @@
   .refresh-status.error{color:#fff4f2}
   .refresh-status .spin{width:9px;height:9px;border:1.5px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:rs-spin .7s linear infinite;display:inline-block}
   @keyframes rs-spin{to{transform:rotate(360deg)}}
-  .region-pill{display:flex;align-items:center;gap:5px;font-weight:600;font-size:13px}
+  .region-pill{display:flex;align-items:center;gap:5px;font-weight:600;font-size:13px;cursor:pointer}
+  .region-wrap{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .region-row{display:flex;align-items:center;gap:7px}
+  .locate-btn{width:24px;height:24px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  .locate-btn:disabled{opacity:.7}
+  .locate-btn .lspin{width:10px;height:10px;border:1.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:rs-spin .7s linear infinite;display:inline-block}
+  .locate-hint{font-size:10px;color:rgba(255,255,255,.88);min-height:12px;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
   .main-price{text-align:center;margin-top:18px}
   .main-price .label{font-size:13px;color:rgba(255,255,255,.92)}
   .main-price .value{font-size:46px;font-weight:700;line-height:1.15;letter-spacing:-.02em;margin-top:2px}
@@ -198,6 +204,15 @@
   .sheet-item:last-child{border-bottom:0}
   .sheet-item .sub{font-size:11px;color:var(--sub)}
   .sheet-item .tick{color:var(--orange-2)}
+  #regionSheet{padding-bottom:0}
+  .region-search{margin:0 16px 8px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border-radius:12px;padding:9px 12px;color:var(--sub)}
+  .region-search input{flex:1;background:none;border:0;outline:none;color:#fff;font-size:14px;min-width:0}
+  .region-search input::placeholder{color:var(--sub)}
+  .region-meta{font-size:11px;color:var(--sub);padding:0 20px 6px}
+  #regionList{max-height:min(58vh,460px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:20px}
+  .sheet-item .badge{font-size:10px;font-weight:600;color:var(--orange-2);background:rgba(255,159,28,.18);padding:2px 6px;border-radius:5px;margin-left:6px}
+  .sheet-item .name-row{display:flex;align-items:center;gap:2px}
+  .sheet-empty{padding:26px 20px;text-align:center;font-size:12px;color:var(--sub);line-height:1.7}
 
   .menu{
     position:fixed;z-index:70;
@@ -339,9 +354,18 @@
 
         <div class="hero">
           <div class="hero-top">
-            <div class="region-pill" id="regionBtn">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg>
-              <span id="regionName">湖南</span>
+            <div class="region-wrap">
+              <div class="region-row">
+                <div class="region-pill" id="regionBtn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg>
+                  <span id="regionName">湖南</span>
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" style="opacity:.85"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <button class="locate-btn" id="locateBtn" aria-label="自动定位当前位置" title="自动定位当前位置">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div class="locate-hint" id="locateHint"></div>
             </div>
             <div class="hero-meta">
               <div id="updateTime">生效于: 2026-11-27</div>
@@ -576,6 +600,11 @@
 <div class="sheet" id="regionSheet">
   <div class="sheet-grab"></div>
   <div class="sheet-title">选择地区</div>
+  <div class="region-search">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.2-3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input id="regionSearch" placeholder="搜索省份 / 城市，如 湖南、北京、广州" autocomplete="off">
+  </div>
+  <div class="region-meta" id="regionMeta">点击地区即可设为默认地址</div>
   <div id="regionList"></div>
 </div>
 
@@ -733,6 +762,45 @@
     const hit=NATIONAL_SNAPSHOT.find(r=>r[0]===short);
     return hit?hit[1]:short;
   }
+
+  // 原型用最近省会近似定位所在省份（App 端用系统地理编码）
+  const PROVINCE_CAPITALS = {
+    "北京":[39.9042,116.4074],"天津":[39.3434,117.3616],"河北":[38.0428,114.5149],"山西":[37.8706,112.5489],"内蒙古":[40.8426,111.7492],
+    "辽宁":[41.8057,123.4315],"吉林":[43.8171,125.3235],"黑龙江":[45.8038,126.5350],"上海":[31.2304,121.4737],"江苏":[32.0603,118.7969],
+    "浙江":[30.2741,120.1551],"安徽":[31.8206,117.2272],"福建":[26.0745,119.2965],"江西":[28.6820,115.8579],"山东":[36.6512,117.1201],
+    "河南":[34.7466,113.6253],"湖北":[30.5928,114.3055],"湖南":[28.2282,112.9388],"广东":[23.1291,113.2644],"广西":[22.8170,108.3665],
+    "海南":[20.0440,110.1999],"重庆":[29.5630,106.5516],"四川":[30.5728,104.0668],"贵州":[26.6470,106.6302],"云南":[25.0389,102.7183],
+    "西藏":[29.6520,91.1721],"陕西":[34.3416,108.9398],"甘肃":[36.0611,103.8343],"青海":[36.6171,101.7782],"宁夏":[38.4872,106.2309],"新疆":[43.8256,87.6168]
+  };
+  function guessProvince(lat,lng){
+    let best="湖南",bestD=Infinity;
+    Object.keys(PROVINCE_CAPITALS).forEach(k=>{
+      const c=PROVINCE_CAPITALS[k];
+      const dy=c[0]-lat, dx=(c[1]-lng)*Math.cos(lat*Math.PI/180);
+      const d=dx*dx+dy*dy;
+      if(d<bestD){ bestD=d; best=k; }
+    });
+    return best;
+  }
+
+  // 把 6 个重点省份之外的其他省份也补进 REGIONS，支持首页切换和地区搜索
+  function buildAllRegions(){
+    const template=REGIONS["湖南"].history;
+    const baseLast=template[template.length-1];
+    NATIONAL_SNAPSHOT.forEach(r=>{
+      const name=r[0];
+      if(REGIONS[name]) return;
+      const current=[r[2],r[3],r[4],r[5]];
+      const changes=[r[6],r[7],r[8],r[9]];
+      const history=template.map((row,idx)=>{
+        if(idx===template.length-1) return current.slice();
+        if(idx===template.length-2) return current.map((v,c)=>Math.max(.5,v-changes[c]));
+        return row.map((v,c)=>Math.max(.5,v+(current[c]-baseLast[c])));
+      });
+      REGIONS[name]={p92:r[2],p95:r[3],p98:r[4],p0:r[5],next:"12月24日 24:00",days:2,history:history};
+    });
+  }
+  buildAllRegions();
   function enrichFlat(rows){
     return rows.map(r=>{
       if(Math.abs(r.c92)<0.0001&&Math.abs(r.c95)<0.0001&&Math.abs(r.c98)<0.0001&&Math.abs(r.c0)<0.0001){
@@ -941,7 +1009,17 @@
     return list.reverse();
   }
 
-  let region = "湖南";
+  const LS_DEFAULT = "oilprice_default_region";
+  const LS_MANUAL = "oilprice_manual_default";
+  const LS_AUTO = "oilprice_auto_located";
+  function lsGet(key){ try{ return localStorage.getItem(key); }catch(e){ return null; } }
+  function lsSet(key,val){ try{ localStorage.setItem(key,val); }catch(e){} }
+  let defaultRegion = (function(){
+    const saved = lsGet(LS_DEFAULT);
+    return saved && REGIONS[saved] ? saved : "湖南";
+  })();
+  let hasManualDefault = lsGet(LS_MANUAL) === "1";
+  let region = defaultRegion;
   let period = "近一年";
   let fuel = "92";
   let filter = "全部";
@@ -1231,26 +1309,116 @@
     toast("已切换至 "+(fuel==="0"?"0号柴油":fuel+"号汽油"));
   });
 
+  // 首页定位：首次打开自动定位一次；之后仅点击定位按钮触发；失败回退（手动默认 > 湖南）
+  let locating=false;
+  function setLocateHint(text,loading){
+    const el=$("#locateHint");
+    if(!el) return;
+    el.innerHTML = loading
+      ? '<span class="lspin" style="vertical-align:-1px;margin-right:4px"></span>'+text
+      : text;
+  }
+  function setLocateLoading(on){
+    const btn=$("#locateBtn");
+    if(!btn) return;
+    btn.disabled=on;
+    btn.innerHTML = on
+      ? '<span class="lspin"></span>'
+      : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  }
+  function applyRegion(name,saveDefault,manual){
+    if(!REGIONS[name]) name="湖南";
+    region=name;
+    if(saveDefault){ defaultRegion=name; lsSet(LS_DEFAULT,name); }
+    if(manual){ hasManualDefault=true; lsSet(LS_MANUAL,"1"); }
+    renderPrices();
+    renderRounds();
+    fetchLatest(false);
+  }
+  function locateFallback(){
+    if(hasManualDefault){
+      applyRegion(defaultRegion,false,false);
+      setLocateHint("定位失败，使用默认地区"+defaultRegion);
+    }else{
+      applyRegion("湖南",true,false);
+      setLocateHint("定位失败，已默认湖南");
+    }
+  }
+  function locateUser(){
+    if(locating) return;
+    if(!navigator.geolocation){ locateFallback(); return; }
+    locating=true;
+    setLocateLoading(true);
+    setLocateHint("正在定位…",true);
+    let done=false;
+    const finishFail=()=>{
+      if(done) return;
+      done=true; locating=false; setLocateLoading(false);
+      locateFallback();
+    };
+    const timer=setTimeout(finishFail,9000);
+    navigator.geolocation.getCurrentPosition(
+      pos=>{
+        if(done) return;
+        done=true; clearTimeout(timer); locating=false; setLocateLoading(false);
+        const prov=guessProvince(pos.coords.latitude,pos.coords.longitude);
+        applyRegion(prov,true,false);
+        setLocateHint("已定位到"+prov);
+      },
+      ()=>{ clearTimeout(timer); finishFail(); },
+      {enableHighAccuracy:false,timeout:8000,maximumAge:60000}
+    );
+  }
+
+  // 选择地区：搜索 + 手动设为默认地址
+  let regionQuery="";
+  function renderRegionList(){
+    const list=$("#regionList");
+    if(!list) return;
+    const meta=$("#regionMeta");
+    if(meta) meta.textContent="点击地区即可设为默认地址 · 当前默认："+defaultRegion;
+    const q=regionQuery.trim().toLowerCase();
+    const rows=PROVINCE_ORDER.filter(n=>REGIONS[n]).filter(n=>{
+      if(!q) return true;
+      const full=fullProvince(n).toLowerCase();
+      if(full.indexOf(q)>=0||n.toLowerCase().indexOf(q)>=0||q.indexOf(n.toLowerCase())>=0) return true;
+      const aliases=PROVINCE_CITIES[n]||[];
+      return aliases.some(a=>a.toLowerCase().indexOf(q)>=0||q.indexOf(a.toLowerCase())>=0);
+    });
+    if(!rows.length){
+      list.innerHTML='<div class="sheet-empty">没有找到「'+escapeHtml(regionQuery)+'」相关的地区<div style="margin-top:6px">试试输入省份或城市名，例如 湖南、北京、广州</div></div>';
+      return;
+    }
+    list.innerHTML=rows.map(n=>{
+      const badge=n===defaultRegion?'<span class="badge">默认</span>':"";
+      return '<div class="sheet-item" data-region="'+n+'"><span><div class="name-row">'+n+badge+'</div><div class="sub">'+fullProvince(n)+' · 92号 ¥'+REGIONS[n].p92.toFixed(2)+'</div></span><span class="tick">'+(n===region?"✓":"")+'</span></div>';
+    }).join("");
+    $$("#regionList .sheet-item").forEach(item=>item.addEventListener("click",()=>{
+      const name=item.dataset.region;
+      applyRegion(name,true,true);
+      renderRegionList();
+      $("#backdrop").classList.remove("show");
+      $("#regionSheet").classList.remove("show");
+      toast("已将"+name+"设为默认地址");
+    }));
+  }
+  renderRegionList();
+
   $("#regionBtn").addEventListener("click",()=>{
     $("#backdrop").classList.add("show");
     $("#regionSheet").classList.add("show");
+    renderRegionList();
+  });
+  $("#locateBtn").addEventListener("click",()=>locateUser());
+  $("#regionSearch").addEventListener("input",e=>{
+    regionQuery=e.target.value;
+    renderRegionList();
   });
   $("#backdrop").addEventListener("click",()=>{
     $("#backdrop").classList.remove("show");
     $("#regionSheet").classList.remove("show");
     hideMenus();
   });
-  $("#regionList").innerHTML=Object.keys(REGIONS).map(k=>`<div class="sheet-item" data-region="${k}"><span>${k}<div class="sub">92号 ¥${REGIONS[k].p92.toFixed(2)}</div></span><span class="tick">${k===region?"✓":""}</span></div>`).join("");
-  $$("#regionList .sheet-item").forEach(item=>item.addEventListener("click",()=>{
-    region=item.dataset.region;
-    renderPrices();
-    renderRounds();
-    $$("#regionList .tick").forEach(t=>t.textContent="");
-    $(".tick",item).textContent="✓";
-    $("#backdrop").click();
-    toast("已切换至"+region);
-    fetchLatest(false);
-  }));
 
   // 首页 Hero 下半区域整块可点：下次调价行 + 说明文字都进入调价预测页
   $("#nextAdjust").addEventListener("click",()=>showScreen("forecast"));
@@ -1355,7 +1523,14 @@
   renderPrices();
   renderRounds();
   renderStations();
+  renderRegionList();
   fetchLatest(true);
+
+  // 首次打开自动定位一次；之后仅点击定位按钮触发（模拟 App 行为）
+  if(!lsGet(LS_AUTO)){
+    lsSet(LS_AUTO,"1");
+    setTimeout(()=>locateUser(), 450);
+  }
   window.addEventListener("resize",()=>{hideMenus();renderChart();});
 })();
 </script>

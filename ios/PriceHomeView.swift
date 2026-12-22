@@ -160,8 +160,29 @@ struct PriceHomeView: View {
             }
         } catch {
             refreshStatus = .failure
-            forecastText = "获取最新数据失败，已显示最近一次数据。"
+            // 显示具体失败原因，便于定位（超时/无网络/服务器错误等）
+            let reason = Self.describe(error)
+            forecastText = "获取最新数据失败（\(reason)），已显示最近一次数据。"
         }
+    }
+
+    /// 把网络错误转成可读的中文原因
+    private static func describe(_ error: Error) -> String {
+        if let urlError = error as? URLError {
+            switch urlError.code {
+            case .timedOut: return "连接超时"
+            case .notConnectedToInternet: return "无网络连接"
+            case .cannotFindHost, .cannotConnectToHost: return "无法连接服务器"
+            case .networkConnectionLost: return "网络连接中断"
+            case .secureConnectionFailed: return "安全连接失败"
+            default: return urlError.localizedDescription
+            }
+        }
+        let ns = error as NSError
+        if ns.domain == "OilPriceService" {
+            return ns.localizedDescription
+        }
+        return ns.localizedDescription
     }
 
     private static func parsePrice(_ raw: String) -> Double? {

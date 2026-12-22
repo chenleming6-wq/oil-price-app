@@ -70,7 +70,12 @@ struct NationalSearchView: View {
                 .accessibilityLabel("刷新全国油价")
             }
         }
-        .refreshable { await load(showHUD: true) }
+        .refreshable {
+            let work = Task { @MainActor in
+                await load(showHUD: true)
+            }
+            await work.value
+        }
         .task {
             if board == nil { await load() }
         }

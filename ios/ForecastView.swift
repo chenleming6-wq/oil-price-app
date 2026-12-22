@@ -24,7 +24,8 @@ struct ForecastView: View {
             Color.black.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 12) {
+                // 用 LazyVStack：进入页面时只构建首屏 2~3 张卡片，不再一次性布局全部 23 轮记录
+                LazyVStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 7) {
                             Image(systemName: "info.circle")

@@ -70,7 +70,8 @@ enum SampleData {
     }()
 
     private static func makeRegion(_ name: String, p92: Double, p95: Double, p98: Double, p0: Double, history: [[Double]]) -> RegionPrices {
-        RegionPrices(
+        let schedule = AdjustCalendar.current()
+        return RegionPrices(
             name: name,
             prices: [
                 FuelPrice(key: "92", name: "92号汽油", price: p92),
@@ -79,8 +80,8 @@ enum SampleData {
                 FuelPrice(key: "0", name: "0号柴油", price: p0)
             ],
             updateDate: "2026-11-27",
-            nextAdjust: "12月24日 24:00",
-            remainDays: 2,
+            nextAdjust: schedule.nextAdjust,
+            remainDays: schedule.remainDays,
             history: history
         )
     }

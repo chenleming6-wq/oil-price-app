@@ -28,6 +28,7 @@ struct PriceHomeView: View {
     @State private var refreshStatus: RefreshStatus = .idle
     @State private var refreshTime = ""
     @State private var hud: HUDMessage?
+    @State private var isRefreshing = false
     @State private var forecastText = "2026年12月10日国内成品油价格不作调整，未调金额纳入下次调价时累加或冲抵。下一个调价窗口为 12月24日 24:00，实际结果以国家发改委公告为准。"
 
     var body: some View {
@@ -67,7 +68,14 @@ struct PriceHomeView: View {
                         // 内容不足一屏时也保持可滚动/可回弹，下拉刷新才能触发
                         .frame(minHeight: geo.size.height + 1, alignment: .top)
                     }
-                    .refreshable { await refresh(showHUD: true) }
+                    .refreshable {
+                        // 用非结构化任务执行刷新：下拉手势结束时系统可能取消刷新任务，
+                        // 直接 await 会让 URLSession 抛出 cancelled，导致“全部数据源失败”
+                        let work = Task { @MainActor in
+                            await refresh(showHUD: true)
+                        }
+                        await work.value
+                    }
                     .modifier(AlwaysBounceVertical())
                 }
 
@@ -134,6 +142,9 @@ struct PriceHomeView: View {
 
     @MainActor
     private func refresh(showHUD: Bool = false) async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
         refreshStatus = .loading
         do {
             // 自动换源：QQSUU 主源失败时依次尝试 xxapi / 金投网备用源

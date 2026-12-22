@@ -90,6 +90,12 @@
   .hero:after{content:"";position:absolute;width:150px;height:150px;left:-70px;bottom:-100px;border-radius:50%;background:rgba(255,255,255,.08)}
   .hero>*{position:relative;z-index:1}
   .hero-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:rgba(255,255,255,.9)}
+  .hero-meta{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+  .refresh-status{font-size:10px;font-weight:600;display:flex;align-items:center;gap:4px;min-height:12px;white-space:nowrap}
+  .refresh-status.success{color:#fff}
+  .refresh-status.error{color:#fff4f2}
+  .refresh-status .spin{width:9px;height:9px;border:1.5px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:rs-spin .7s linear infinite;display:inline-block}
+  @keyframes rs-spin{to{transform:rotate(360deg)}}
   .region-pill{display:flex;align-items:center;gap:5px;font-weight:600;font-size:13px}
   .main-price{text-align:center;margin-top:18px}
   .main-price .label{font-size:13px;color:rgba(255,255,255,.92)}
@@ -267,7 +273,10 @@
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg>
               <span id="regionName">湖南</span>
             </div>
-            <div id="updateTime">生效于: 2026-11-27</div>
+            <div class="hero-meta">
+              <div id="updateTime">生效于: 2026-11-27</div>
+              <div class="refresh-status" id="refreshStatus" aria-live="polite"></div>
+            </div>
           </div>
           <div class="main-price">
             <div class="label">92号汽油</div>
@@ -539,6 +548,18 @@
 
   const API_BASE = "https://api.qqsuu.cn/api/dm-oilprice";
   let fetching = false;
+  let roundsCacheKey = "";
+
+  function setRefreshStatus(type, text){
+    const el = $("#refreshStatus");
+    if(!el) return;
+    el.className = "refresh-status" + (type ? " " + type : "");
+    el.innerHTML = text || "";
+  }
+
+  function nowHM(){
+    return new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
+  }
 
   async function fetchJson(params){
     const controller = new AbortController();
@@ -561,33 +582,34 @@
   async function fetchLatest(silent){
     if(fetching) return;
     fetching = true;
+    setRefreshStatus("",'<span class="spin"></span>刷新中…');
     if(!silent) toast("正在获取最新数据…");
     try{
       const res = await fetchJson({prov:region});
-      if(res.code===200 && res.data){
-        const d = res.data;
-        const r = REGIONS[region];
-        const last = r.history.length-1;
-        const map = {"92":d.p92,"95":d.p95,"98":d.p98,"0":d.p0};
-        Object.keys(map).forEach(key=>{
-          const val = parsePrice(map[key]);
-          if(val!==null && val>0){
-            r["p"+key]=val;
-            const idx={"92":0,"95":1,"98":2,"0":3}[key];
-            r.history[last][idx]=val;
-          }
-        });
-        const now = new Date();
-        $("#updateTime").textContent = "实时获取: "+now.toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
-        const textEl=$("#forecastText");
-        if(textEl && d.time){
-          textEl.textContent = `数据时间：${d.time}。价格来源：qqsuu 公开油价接口，实际价格以加油站公示为准。`;
+      if(res.code!==200 || !res.data) throw new Error(res.msg||"接口返回异常");
+      const d = res.data;
+      const r = REGIONS[region];
+      const last = r.history.length-1;
+      const map = {"92":d.p92,"95":d.p95,"98":d.p98,"0":d.p0};
+      Object.keys(map).forEach(key=>{
+        const val = parsePrice(map[key]);
+        if(val!==null && val>0){
+          r["p"+key]=val;
+          const idx={"92":0,"95":1,"98":2,"0":3}[key];
+          r.history[last][idx]=val;
         }
+      });
+      $("#updateTime").textContent = "实时获取: "+nowHM();
+      setRefreshStatus("success","✓ 刷新成功 "+nowHM());
+      const textEl=$("#forecastText");
+      if(textEl && d.time){
+        textEl.textContent = `数据时间：${d.time}。价格来源：qqsuu 公开油价接口，实际价格以加油站公示为准。`;
       }
       renderPrices();
       renderRounds();
       if(!silent) toast("最新数据已更新");
     }catch(err){
+      setRefreshStatus("error","⚠ 刷新失败，显示最近数据");
       if(!silent) toast("获取失败，已显示最近一次数据");
     }finally{
       fetching=false;
@@ -675,6 +697,10 @@
 
   function renderRounds(){
     const list=$("#roundList");
+    const h=REGIONS[region].history;
+    const key=region+"|"+filter+"|"+h[h.length-1].join(",");
+    if(roundsCacheKey===key && list.childElementCount) return;
+    roundsCacheKey=key;
     const items=roundList().filter(r=>filter==="全部"||r.status===filter);
     if(!items.length){list.innerHTML='<div class="card info-card"><div class="info-head">暂无记录</div></div>';return;}
     list.innerHTML=items.map(r=>{
@@ -735,6 +761,7 @@
   $$("#regionList .sheet-item").forEach(item=>item.addEventListener("click",()=>{
     region=item.dataset.region;
     renderPrices();
+    renderRounds();
     $$("#regionList .tick").forEach(t=>t.textContent="");
     $(".tick",item).textContent="✓";
     $("#backdrop").click();

@@ -152,8 +152,15 @@
   .change{font-size:14px;font-weight:600}
   .change.up{color:var(--red)}
   .change.down{color:var(--green)}
-  #chart{display:block;width:100%;height:190px}
+  #chart{display:block;width:100%;height:190px;touch-action:pan-y;cursor:crosshair}
   .chart-foot{display:flex;justify-content:space-between;font-size:10px;color:#6e6e73;margin-top:-2px}
+  .chart-tip{display:none;align-items:center;gap:6px;background:rgba(255,255,255,.08);border-radius:12px;padding:9px 12px;margin:4px 0 8px;font-size:13px}
+  .chart-tip.show{display:flex}
+  .chart-tip .d{font-weight:600;color:#fff}
+  .chart-tip .f{color:var(--sub)}
+  .chart-tip .p{font-weight:700;color:var(--orange-2)}
+  .chart-tip .x{margin-left:auto;background:none;border:0;color:rgba(255,255,255,.35);font-size:17px;cursor:pointer;padding:0 2px;line-height:1}
+  .chart-hint{text-align:center;font-size:10px;color:var(--sub);margin-top:6px}
 
   .range-card{padding:14px 16px}
   .range-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
@@ -444,18 +451,12 @@
               </button>
               <span class="change up" id="chartChange">↗ 19.52%</span>
             </div>
+            <div class="chart-tip" id="chartTip"></div>
             <svg id="chart" viewBox="0 0 340 190" preserveAspectRatio="none"></svg>
             <div class="chart-foot"><span id="dateStart">2025-12-23</span><span id="dateMid">2026-06-23</span><span id="dateEnd">2026-12-22</span></div>
+            <div class="chart-hint">左右滑动图表查看历史价格</div>
           </div>
-          <div class="card range-card">
-            <div class="range-top"><span class="range-date" id="rangeDate">2026-11-27 ~ 2026-12-22</span><span class="badge">● 最新</span></div>
-            <div class="range-grid">
-              <div><div class="k">92号</div><div class="v" data-price="92">7.96</div></div>
-              <div><div class="k">95号</div><div class="v" data-price="95">8.47</div></div>
-              <div><div class="k">98号</div><div class="v" data-price="98">9.67</div></div>
-              <div><div class="k">0号柴油</div><div class="v" data-price="0">7.76</div></div>
-            </div>
-          </div>
+          <div id="rangeList"></div>
         </div>
       </section>
 
@@ -1022,6 +1023,7 @@
   let region = defaultRegion;
   let period = "近一年";
   let fuel = "92";
+  let histSel = null; // 历史走势左右滑动选中的下标（相对当前展示区间的 data / visibleDates）
   let filter = "全部";
   let bellOn = false;
   let toastTimer = null;
@@ -1174,6 +1176,7 @@
     $("#priceNavTitle").textContent=region;
     $("#nextDate").textContent=r.next;
     $("#nextDays").textContent=r.days;
+    renderRangeList();
     renderChart();
   }
 
@@ -1236,8 +1239,26 @@
     $("#dateStart").textContent=labels[0];
     $("#dateMid").textContent=labels[1];
     $("#dateEnd").textContent=labels[2];
-    $("#rangeDate").textContent=dates[0]+" ~ "+dates[dates.length-1];
     $("#chartFuelLabel").textContent=(fuel==="0"?"0号柴油":fuel+"号汽油")+"价格走势";
+
+    // 左右滑动选中的点：提示条 + 竖直虚线 + 曲线圆点
+    const sel=(histSel!==null && histSel>=0 && histSel<data.length) ? histSel : null;
+    const tip=$("#chartTip");
+    if(tip){
+      if(sel!==null){
+        const fuelName=fuel==="0"?"0号柴油":fuel+"号";
+        tip.innerHTML='<span class="d">'+dates[sel]+'</span><span class="f">'+fuelName+'</span><span class="p">¥'+data[sel].toFixed(2)+'</span><button class="x" id="chartTipClose" aria-label="清除选中">⊗</button>';
+        tip.classList.add("show");
+        const closeBtn=$("#chartTipClose");
+        if(closeBtn) closeBtn.addEventListener("click",()=>{ histSel=null; renderChart(); });
+      }else{
+        tip.classList.remove("show");
+        tip.innerHTML="";
+      }
+    }
+    const selMarkup = sel===null ? "" : `
+      <line x1="${x(sel).toFixed(1)}" y1="${(padT-4).toFixed(1)}" x2="${x(sel).toFixed(1)}" y2="${base}" stroke="#ff9f1c" stroke-width="1.2" stroke-dasharray="4 4" opacity=".9"/>
+      <circle cx="${x(sel).toFixed(1)}" cy="${y(data[sel]).toFixed(1)}" r="5.5" fill="#ff9f1c" stroke="#fff" stroke-width="1.5" stroke-opacity=".9"/>`;
     svg.innerHTML=`
       <defs>
         <linearGradient id="fillGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1253,8 +1274,80 @@
         <text x="18" y="${(hy+3.5).toFixed(1)}" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">${hi.toFixed(2)}</text>
         <rect x="0" y="${(ly-9).toFixed(1)}" width="36" height="18" rx="6" fill="#30d158"/>
         <text x="18" y="${(ly+3.5).toFixed(1)}" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">${lo.toFixed(2)}</text>
-      </g>`;
+      </g>
+      ${selMarkup}`;
   }
+
+  // 各调价周期价格记录：搁浅窗口与上一期合并，最新一期截止到今天
+  function priceRecords(){
+    const h=REGIONS[region].history;
+    const idxs=[0];
+    for(let i=1;i<h.length;i++){
+      const a=h[i-1],b=h[i];
+      let changed=false;
+      for(let c=0;c<Math.min(a.length,b.length);c++){
+        if(Math.abs(b[c]-a[c])>0.0001){ changed=true; break; }
+      }
+      if(changed) idxs.push(i);
+    }
+    const pad=n=>String(n).padStart(2,"0");
+    const now=new Date();
+    const today=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+    const parse=s=>{ const p=s.split("-").map(Number); return new Date(p[0],p[1]-1,p[2]); };
+    const fmt=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+    const out=[];
+    idxs.forEach((si,pos)=>{
+      const start=HISTORY_DATES[si];
+      let end;
+      if(pos===idxs.length-1){
+        end=today;
+      }else{
+        const nd=parse(HISTORY_DATES[idxs[pos+1]]);
+        nd.setDate(nd.getDate()-1);
+        end=fmt(nd);
+      }
+      if(end<start) end=start;
+      out.push({start:start,end:end,prices:h[si],latest:pos===idxs.length-1});
+    });
+    return out.reverse();
+  }
+  function renderRangeList(){
+    const box=$("#rangeList");
+    if(!box) return;
+    const names=["92号","95号","98号","0号柴油"];
+    box.innerHTML=priceRecords().map(r=>{
+      const cells=r.prices.slice(0,4).map((v,i)=>'<div><div class="k">'+names[i]+'</div><div class="v">'+Number(v).toFixed(2)+'</div></div>').join("");
+      return '<div class="card range-card"><div class="range-top"><span class="range-date">'+r.start+' ~ '+r.end+'</span>'+(r.latest?'<span class="badge">● 最新</span>':'')+'</div><div class="range-grid">'+cells+'</div></div>';
+    }).join("");
+  }
+
+  // 图表左右滑动选点（Pointer Events）：横向拖动查看历史价格，纵向仍可滚动页面
+  (function initChartSwipe(){
+    const svg=$("#chart");
+    if(!svg) return;
+    let dragging=false;
+    const pick=clientX=>{
+      const rect=svg.getBoundingClientRect();
+      if(rect.width<=0) return;
+      const data=seriesForFuel();
+      if(data.length<2) return;
+      const W=340,padL=8,padR=8;
+      const vx=(clientX-rect.left)/rect.width*W;
+      let ratio=(vx-padL)/(W-padL-padR);
+      ratio=Math.min(1,Math.max(0,ratio));
+      const idx=Math.round(ratio*(data.length-1));
+      if(idx!==histSel){ histSel=idx; renderChart(); }
+    };
+    svg.addEventListener("pointerdown",e=>{
+      dragging=true;
+      try{ svg.setPointerCapture(e.pointerId); }catch(_){}
+      pick(e.clientX);
+    });
+    svg.addEventListener("pointermove",e=>{ if(dragging) pick(e.clientX); });
+    const stop=()=>{ dragging=false; };
+    svg.addEventListener("pointerup",stop);
+    svg.addEventListener("pointercancel",stop);
+  })();
 
   function renderRounds(){
     const list=$("#roundList");
@@ -1298,6 +1391,7 @@
   $$(".tab").forEach(t=>t.addEventListener("click",()=>switchView(t.dataset.view)));
   $$(".period").forEach(b=>b.addEventListener("click",()=>{
     period=b.dataset.p;
+    histSel=null;
     $$(".period").forEach(x=>x.classList.toggle("active",x===b));
     renderChart();
   }));
@@ -1305,6 +1399,7 @@
   $("#fuelBtn").addEventListener("click",()=>{
     const order=["92","95","98","0"];
     fuel=order[(order.indexOf(fuel)+1)%order.length];
+    histSel=null;
     renderChart();
     toast("已切换至 "+(fuel==="0"?"0号柴油":fuel+"号汽油"));
   });
@@ -1329,6 +1424,7 @@
   function applyRegion(name,saveDefault,manual){
     if(!REGIONS[name]) name="湖南";
     region=name;
+    histSel=null;
     if(saveDefault){ defaultRegion=name; lsSet(LS_DEFAULT,name); }
     if(manual){ hasManualDefault=true; lsSet(LS_MANUAL,"1"); }
     renderPrices();

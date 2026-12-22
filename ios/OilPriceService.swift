@@ -329,8 +329,17 @@ enum OilPriceService {
         makeRequest(url: url.absoluteString, timeout: timeout)
     }
 
+    /// 用非结构化 `Task` 包裹网络请求：SwiftUI 的 `.refreshable` 取消任务时不会连带取消请求
+    /// （之前下拉刷新报 “QQSUU cancelled / xxapi cancelled / 金投网 cancelled” 就是这个原因）
+    private static func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let task = Task {
+            try await URLSession.shared.data(for: request)
+        }
+        return try await task.value
+    }
+
     private static func requestJSON(_ request: URLRequest) async throws -> Any {
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await send(request)
         guard let http = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
@@ -382,6 +391,7 @@ enum OilPriceService {
         }
         if let urlError = error as? URLError {
             switch urlError.code {
+            case .cancelled: return "请求被系统取消，请重试"
             case .timedOut: return "连接超时"
             case .notConnectedToInternet: return "无网络连接"
             case .cannotFindHost, .cannotConnectToHost: return "无法连接服务器"

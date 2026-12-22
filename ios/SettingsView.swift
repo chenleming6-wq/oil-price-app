@@ -30,7 +30,7 @@ struct SettingsView: View {
                             Divider().background(AppColor.line)
                             settingRow(icon: "arrow.clockwise", title: "刷新方式", value: "每次打开、下拉或点击刷新都获取最新数据")
                             Divider().background(AppColor.line)
-                            settingRow(icon: "location.fill", title: "附近油站", value: "系统地图检索附近加油站")
+                            settingRow(icon: "location.fill", title: "附近油站", value: "系统地图检索附近加油站，导航优先使用高德地图")
                         }
                         .padding(16)
                         .darkCard()

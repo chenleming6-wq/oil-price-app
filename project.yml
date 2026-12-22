@@ -1,0 +1,39 @@
+name: OilPriceApp
+
+options:
+  bundleIdPrefix: com.example.oilprice
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+targets:
+  OilPriceApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: ios
+    info:
+      path: ios/Info.plist
+      properties:
+        CFBundleDisplayName: 油价查询
+        CFBundleName: OilPriceApp
+        LSRequiresIPhoneOS: true
+        UIRequiredDeviceCapabilities:
+          - arm64
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.oilprice
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+schemes:
+  OilPriceApp:
+    build:
+      targets:
+        OilPriceApp: all
+    management:
+      shared: true

@@ -1,0 +1,313 @@
+import SwiftUI
+
+enum PriceTab {
+    case detail
+    case history
+}
+
+struct PriceHomeView: View {
+    @State private var region = SampleData.regions[0]
+    @State private var tab: PriceTab = .detail
+    @State private var showRegionSheet = false
+    @State private var showForecast = false
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.black.ignoresSafeArea()
+
+                ScrollView {
+                    VStack(spacing: 0) {
+                        HeroCard(region: region) {
+                            showRegionSheet = true
+                        } onNext: {
+                            showForecast = true
+                        }
+
+                        HStack(spacing: 0) {
+                            PriceTabButton(title: "油价详情", active: tab == .detail) { tab = .detail }
+                            PriceTabButton(title: "历史走势", active: tab == .history) { tab = .history }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 16)
+                        .overlay(alignment: .bottom) {
+                            Rectangle()
+                                .frame(height: 1)
+                                .foregroundStyle(AppColor.line)
+                        }
+
+                        if tab == .detail {
+                            DetailView(region: region)
+                        } else {
+                            HistoryView(region: region)
+                        }
+                    }
+                    .padding(.bottom, 40)
+                }
+            }
+            .navigationTitle(region.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        // 首页返回占位
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .foregroundStyle(.blue)
+                            .font(.system(size: 17, weight: .semibold))
+                    }
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        // 更多菜单占位
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .foregroundStyle(AppColor.orange)
+                            .frame(width: 30, height: 30)
+                            .overlay(Circle().stroke(AppColor.orange, lineWidth: 1.5))
+                    }
+                }
+            }
+            .sheet(isPresented: $showRegionSheet) {
+                RegionSheet(selected: region.name) { name in
+                    if let picked = SampleData.regions.first(where: { $0.name == name }) {
+                        region = picked
+                    }
+                    showRegionSheet = false
+                }
+                .presentationDetents([.medium])
+            }
+            .navigationDestination(isPresented: $showForecast) {
+                ForecastView()
+            }
+        }
+    }
+}
+
+private struct PriceTabButton: View {
+    let title: String
+    let active: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 0) {
+                Text(title)
+                    .frame(maxWidth: .infinity)
+                    .font(.system(size: 15, weight: active ? .semibold : .regular))
+                    .foregroundStyle(active ? AppColor.orangeLight : AppColor.sub)
+                    .padding(.bottom, 10)
+                Rectangle()
+                    .frame(height: active ? 2 : 0)
+                    .foregroundStyle(AppColor.orangeLight)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct HeroCard: View {
+    let region: RegionPrices
+    let onRegion: () -> Void
+    let onNext: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Button(action: onRegion) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "location.fill")
+                            .font(.system(size: 12))
+                        Text(region.name)
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+
+                Spacer()
+
+                Text("更新于: \(region.updateDate)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.9))
+            }
+
+            VStack(spacing: 2) {
+                Text("92号汽油")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(0.92))
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text("¥").font(.system(size: 24, weight: .semibold))
+                    Text(region.price("92").priceText)
+                        .font(.system(size: 46, weight: .bold))
+                    Text("元/升")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.white.opacity(0.9))
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 16)
+
+            HStack(spacing: 8) {
+                MiniPrice(title: "95号", value: region.price("95"))
+                MiniPrice(title: "98号", value: region.price("98"))
+                MiniPrice(title: "0号柴油", value: region.price("0"))
+            }
+            .padding(.top, 16)
+
+            Rectangle()
+                .frame(height: 1)
+                .foregroundStyle(.white.opacity(0.25))
+                .padding(.top, 16)
+
+            Button(action: onNext) {
+                HStack(spacing: 5) {
+                    Image(systemName: "calendar")
+                        .font(.system(size: 12))
+                    Text("下次调价: ")
+                    Text(region.nextAdjust).fontWeight(.semibold)
+                    Text("· 剩余 \(region.remainDays) 天")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12))
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(.white)
+                .padding(.top, 12)
+            }
+            .buttonStyle(.plain)
+
+            Text("预期下调幅度相比前高点有所收窄。预计汽、柴油分别下调 360 元/吨、345 元/吨，即 92号 -0.29元/升　95号 -0.31元/升　98号 -0.33元/升")
+                .font(.system(size: 11))
+                .lineSpacing(4)
+                .foregroundStyle(.white.opacity(0.92))
+                .padding(.top, 7)
+        }
+        .padding(18)
+        .background(
+            LinearGradient(
+                colors: [Color(uiColor: UIColor(red: 1, green: 0.62, blue: 0.14, alpha: 1)),
+                         Color(uiColor: UIColor(red: 1, green: 0.48, blue: 0, alpha: 1))],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .cornerRadius(22)
+        .shadow(color: AppColor.orange.opacity(0.3), radius: 20, y: 10)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+    }
+}
+
+private struct MiniPrice: View {
+    let title: String
+    let value: Double
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(title)
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.85))
+            Text("¥\(value.priceText)")
+                .font(.system(size: 17, weight: .bold))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(.white.opacity(0.22))
+        .cornerRadius(14)
+    }
+}
+
+private struct DetailView: View {
+    let region: RegionPrices
+
+    var body: some View {
+        VStack(spacing: 12) {
+            VStack(spacing: 0) {
+                ForEach(region.prices) { item in
+                    HStack {
+                        Image(systemName: "fuelpump.fill")
+                            .foregroundStyle(AppColor.orangeLight)
+                        Text(item.name)
+                            .font(.system(size: 15))
+                        Spacer()
+                        Text("¥\(item.price.priceText)")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(AppColor.orangeLight)
+                        Text("元/升")
+                            .font(.system(size: 11))
+                            .foregroundStyle(AppColor.sub)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    if item.key != region.prices.last?.key {
+                        Divider().background(AppColor.line)
+                    }
+                }
+            }
+            .darkCard()
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 7) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(AppColor.orangeLight)
+                    Text("说明").font(.system(size: 14, weight: .semibold))
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("· 本轮价格生效时间：2026-12-10 00:12:00")
+                    Text("· 油价数据来源于国家发改委，仅供参考")
+                    Text("· 实际价格以加油站公示价格为准")
+                    Text("· 油价调整周期为 10 个工作日")
+                }
+                .font(.system(size: 12))
+                .lineSpacing(4)
+                .foregroundStyle(AppColor.sub)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .darkCard()
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+    }
+}
+
+private struct RegionSheet: View {
+    let selected: String
+    let onSelect: (String) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("选择地区")
+                .font(.system(size: 15, weight: .semibold))
+                .padding(.top, 12)
+                .padding(.bottom, 10)
+
+            ForEach(SampleData.regions) { region in
+                Button {
+                    onSelect(region.name)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(region.name)
+                            Text("92号 ¥\(region.price("92").priceText)")
+                                .font(.system(size: 11))
+                                .foregroundStyle(AppColor.sub)
+                        }
+                        Spacer()
+                        if region.name == selected {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(AppColor.orange)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 13)
+                }
+                .buttonStyle(.plain)
+                Divider().background(AppColor.line).padding(.leading, 20)
+            }
+            Spacer()
+        }
+        .background(AppColor.card)
+    }
+}

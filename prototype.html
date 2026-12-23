@@ -510,6 +510,20 @@
   html.app-android .home-indicator{display:none}
   html.app-android .tabbar{height:60px;padding-bottom:8px}
   html.app-android .app{padding-bottom:72px}
+  /* 部分模拟器 / 云手机软件渲染下模糊合成极慢，安卓壳内关闭 backdrop-filter 与大面积阴影 */
+  html.app-android .nav,
+  html.app-android .tabbar{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+  html.app-android .nav{background:rgba(0,0,0,.94)}
+  html.app-android .tabbar{background:rgba(18,18,20,.98)}
+  html.app-android .hero,
+  html.app-android .sheet,
+  html.app-android .hud,
+  html.app-android .menu,
+  html.app-android .toast,
+  html.app-android .modal{box-shadow:none !important}
+  html.app-android[data-theme="light"] .nav,
+  html.app-android[data-theme="light"] .tabbar{background:#ffffff}
+  html.app-android *{-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>

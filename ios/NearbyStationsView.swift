@@ -88,7 +88,7 @@ struct NearbyStationsView: View {
     var body: some View {
         CompatNavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                AppColor.bg.ignoresSafeArea()
 
                 ScrollView {
                     VStack(spacing: 12) {
@@ -396,7 +396,7 @@ private struct StationCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(station.name)
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppColor.text)
                         .lineLimit(1)
                     Text("加油站")
                         .font(.system(size: 12))
@@ -443,7 +443,7 @@ private struct StationCard: View {
                         .foregroundColor(AppColor.orangeLight)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(Color.white.opacity(0.08))
+                        .background(AppColor.chip)
                         .cornerRadius(16)
                     }
                     .buttonStyle(.plain)
@@ -516,7 +516,7 @@ private struct StationCard: View {
     }
 }
 
-/// 附近油站刷新 HUD：黑色圆角底 + 白色圆形对勾/叉 + 文案（与首页/预测页一致）
+/// 附近油站刷新 HUD：深色黑底白字 / 明亮模式白底深字，圆形对勾/叉 + 文案（与首页/预测页一致）
 private struct NearbyHUDView: View {
     let message: HUDMessage
 
@@ -524,21 +524,21 @@ private struct NearbyHUDView: View {
         VStack(spacing: 12) {
             Image(systemName: message.success ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .font(.system(size: 44, weight: .regular))
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.hudText)
             Text(message.text)
                 .font(.system(size: 15, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.hudText)
                 .multilineTextAlignment(.center)
         }
         .padding(.vertical, 24)
         .padding(.horizontal, 34)
-        .background(Color.black.opacity(0.86))
+        .background(AppColor.hudBg)
         .cornerRadius(20)
         .overlay(
             RoundedRectangle(cornerRadius: 20)
-                .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+                .stroke(AppColor.hudStroke, lineWidth: 0.5)
         )
-        .shadow(color: Color.black.opacity(0.45), radius: 18, y: 8)
+        .shadow(color: AppColor.hudShadow, radius: 18, y: 8)
         .padding(.horizontal, 30)
     }
 }

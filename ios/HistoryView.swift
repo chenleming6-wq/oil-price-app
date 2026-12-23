@@ -173,7 +173,7 @@ struct HistoryView: View {
                     Text(labels[2])
                 }
                 .font(.system(size: 10))
-                .foregroundColor(.gray)
+                .foregroundColor(AppColor.sub)
 
                 Text("左右滑动图表查看历史价格")
                     .font(.system(size: 10))
@@ -191,7 +191,7 @@ struct HistoryView: View {
                         HStack {
                             Text("\(record.start) ~ \(record.end)")
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundColor(.white)
+                                .foregroundColor(AppColor.text)
                             Spacer()
                             if record.isLatest {
                                 Text("● 最新")
@@ -234,7 +234,7 @@ struct HistoryView: View {
             HStack(spacing: 6) {
                 Text(visibleDates[index])
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppColor.text)
                 Text(shortFuelLabel)
                     .font(.system(size: 13))
                     .foregroundColor(AppColor.sub)
@@ -247,14 +247,14 @@ struct HistoryView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 18))
-                        .foregroundColor(Color.white.opacity(0.32))
+                        .foregroundColor(AppColor.sub.opacity(0.7))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("清除选中")
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background(Color.white.opacity(0.08))
+            .background(AppColor.chip)
             .cornerRadius(12)
         }
     }
@@ -366,7 +366,7 @@ private struct StepChartView: View {
                         .frame(width: 11, height: 11)
                         .overlay(
                             Circle()
-                                .stroke(Color.white.opacity(0.9), lineWidth: 1.5)
+                                .stroke(AppColor.card, lineWidth: 1.5)
                         )
                         .shadow(color: AppColor.orange.opacity(0.6), radius: 4)
                         .position(x: px, y: py)

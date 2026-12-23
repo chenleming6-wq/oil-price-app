@@ -17,6 +17,14 @@
     --red:#ff453a;
     --green:#30d158;
     --blue:#0a84ff;
+    --body:#b8b8bd;
+    --up:#ff7a70;
+    --down:#4cd87a;
+    --chart-grid:#48484a;
+    --chart-line:#ff9f1c;
+    --chart-up:#ff453a;
+    --chart-down:#30d158;
+    --dot-ring:#fff;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;height:100%}
@@ -74,7 +82,7 @@
   .icon-btn{border:0;background:transparent;color:inherit;padding:4px;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .icon-btn.back{color:var(--blue)}
   .icon-btn.more{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--orange);color:var(--orange)}
-  .nav-text{background:none;border:0;color:var(--orange);font-size:15px;padding:4px;cursor:pointer}
+  .nav-text{background:none;border:0;color:var(--orange);font-size:15px;padding:4px;cursor:pointer;white-space:nowrap}
   .bell{position:relative}
   .bell.on:after{content:"";position:absolute;right:1px;top:1px;width:6px;height:6px;border-radius:50%;background:var(--orange)}
 
@@ -153,13 +161,13 @@
   .change.up{color:var(--red)}
   .change.down{color:var(--green)}
   #chart{display:block;width:100%;height:190px;touch-action:pan-y;cursor:crosshair}
-  .chart-foot{display:flex;justify-content:space-between;font-size:10px;color:#6e6e73;margin-top:-2px}
+  .chart-foot{display:flex;justify-content:space-between;font-size:10px;color:var(--sub);margin-top:-2px}
   .chart-tip{display:none;align-items:center;gap:6px;background:rgba(255,255,255,.08);border-radius:12px;padding:9px 12px;margin:4px 0 8px;font-size:13px}
   .chart-tip.show{display:flex}
-  .chart-tip .d{font-weight:600;color:#fff}
+  .chart-tip .d{font-weight:600;color:var(--text)}
   .chart-tip .f{color:var(--sub)}
   .chart-tip .p{font-weight:700;color:var(--orange-2)}
-  .chart-tip .x{margin-left:auto;background:none;border:0;color:rgba(255,255,255,.35);font-size:17px;cursor:pointer;padding:0 2px;line-height:1}
+  .chart-tip .x{margin-left:auto;background:none;border:0;color:var(--sub);font-size:17px;cursor:pointer;padding:0 2px;line-height:1}
   .chart-hint{text-align:center;font-size:10px;color:var(--sub);margin-top:6px}
 
   .range-card{padding:14px 16px}
@@ -185,11 +193,11 @@
   .meta-row{display:flex;align-items:center;justify-content:space-between;font-size:14px;margin:8px 0}
   .meta-row .week{font-size:12px;color:var(--sub)}
   .meta-sub{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin-bottom:12px}
-  .reason{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:#b8b8bd;line-height:1.6;margin-bottom:10px}
+  .reason{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--body);line-height:1.6;margin-bottom:10px}
   .reason .ic{color:var(--orange-2);flex:0 0 auto}
   .chips{display:flex;gap:7px;flex-wrap:wrap}
-  .chip{font-size:11px;padding:6px 9px;border-radius:8px;background:rgba(255,69,58,.12);color:#ff7a70}
-  .chip.down{background:rgba(48,209,88,.12);color:#4cd87a}
+  .chip{font-size:11px;padding:6px 9px;border-radius:8px;background:rgba(255,69,58,.12);color:var(--up)}
+  .chip.down{background:rgba(48,209,88,.12);color:var(--down)}
 
   .switcher{display:flex;gap:8px;background:#18181b;padding:5px;border-radius:14px}
   .switcher button{border:0;background:transparent;color:#a1a1a6;font-size:12px;padding:8px 14px;border-radius:10px;cursor:pointer}
@@ -213,7 +221,7 @@
   .sheet-item .tick{color:var(--orange-2)}
   #regionSheet{padding-bottom:0}
   .region-search{margin:0 16px 8px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border-radius:12px;padding:9px 12px;color:var(--sub)}
-  .region-search input{flex:1;background:none;border:0;outline:none;color:#fff;font-size:14px;min-width:0}
+  .region-search input{flex:1;background:none;border:0;outline:none;color:var(--text);font-size:14px;min-width:0}
   .region-search input::placeholder{color:var(--sub)}
   .region-meta{font-size:11px;color:var(--sub);padding:0 20px 6px}
   #regionList{max-height:min(58vh,460px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:20px}
@@ -243,7 +251,7 @@
   .modal-mask.show{display:flex}
   .modal{width:300px;max-width:84%;background:#1c1c1e;border:1px solid #3a3a3c;border-radius:20px;padding:26px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6)}
   .modal-logo{width:64px;height:64px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(145deg,#ffb23e,#f08a1d);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;color:#fff}
-  .modal-title{font-size:16px;font-weight:600;color:#fff;margin-bottom:6px}
+  .modal-title{font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px}
   .modal-version{font-size:12px;color:var(--orange-2);margin-bottom:16px}
   .modal-text{font-size:13px;color:var(--sub);line-height:1.7}
   .modal-btn{margin-top:20px;width:100%;padding:11px;border:0;border-radius:12px;background:var(--orange-2);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
@@ -265,7 +273,7 @@
   .near-chip{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--orange);background:none;border:0;cursor:pointer;padding:4px}
   .station{background:var(--card);border-radius:18px;margin:12px 16px;padding:14px 16px}
   .station-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-  .station-name{font-size:16px;font-weight:600;color:#fff}
+  .station-name{font-size:16px;font-weight:600;color:var(--text)}
   .station-sub{font-size:12px;color:var(--orange-2);margin-top:4px}
   .station-dist{text-align:right;flex:0 0 auto}
   .station-dist b{display:block;font-size:15px;color:var(--orange-2)}
@@ -274,17 +282,17 @@
   .station-btns{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
   .st-call{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.08);color:var(--orange-2);border-radius:16px;padding:8px 14px;font-size:13px;text-decoration:none}
   .st-nav{display:flex;align-items:center;gap:5px;background:var(--orange);color:#fff;border-radius:17px;padding:9px 18px;font-size:13px;font-weight:600;text-decoration:none}
-  .near-search{width:100%;background:var(--card);border:0;border-radius:12px;padding:10px 12px;color:#fff;font-size:14px;outline:none;box-sizing:border-box}
+  .near-search{width:100%;background:var(--card);border:0;border-radius:12px;padding:10px 12px;color:var(--text);font-size:14px;outline:none;box-sizing:border-box}
   .set-row{display:flex;align-items:center;gap:10px;padding:12px 0}
   .set-row .ic{color:var(--orange-2);font-size:15px;width:20px;text-align:center}
-  .set-row .t{font-size:14px;color:#fff}
+  .set-row .t{font-size:14px;color:var(--text)}
   .set-row .v{font-size:12px;color:var(--sub);margin-top:2px}
   .set-div{height:1px;background:var(--line)}
 
   /* 全国油价搜索 */
   .search-wrap{margin:12px 16px 0;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:11px 12px}
   .search-wrap svg{flex:0 0 auto;color:var(--sub)}
-  .nat-search{flex:1;background:transparent;border:0;color:#fff;font-size:14px;outline:none;min-width:0;padding:0}
+  .nat-search{flex:1;background:transparent;border:0;color:var(--text);font-size:14px;outline:none;min-width:0;padding:0}
   .nat-search::placeholder{color:#6e6e73}
   .search-clear{display:none;background:none;border:0;color:var(--sub);font-size:14px;cursor:pointer;padding:0 2px;line-height:1}
   .search-clear.show{display:block}
@@ -292,14 +300,14 @@
   .nat-filter{border:0;background:var(--card);color:var(--sub);font-size:12px;padding:7px 13px;border-radius:10px;cursor:pointer}
   .nat-filter.active{background:var(--orange);color:#fff;font-weight:600}
   .nat-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 16px 0;padding:0 4px}
-  .nat-summary .t{font-size:15px;font-weight:600;color:#fff}
+  .nat-summary .t{font-size:15px;font-weight:600;color:var(--text)}
   .nat-summary .s{font-size:11px;color:var(--sub);margin-top:3px}
   .nat-tag{font-size:11px;font-weight:600;color:var(--orange-2);background:rgba(255,138,0,.16);padding:4px 8px;border-radius:8px;white-space:nowrap}
-  .nat-offline{margin:10px 16px 0;background:var(--card);border-radius:14px;padding:11px 12px;font-size:12px;color:#fff}
+  .nat-offline{margin:10px 16px 0;background:var(--card);border-radius:14px;padding:11px 12px;font-size:12px;color:var(--text)}
   .nat-offline .d{font-size:10px;color:var(--sub);margin-top:4px;line-height:1.5}
   .nat-card{background:var(--card);border-radius:18px;margin:12px 16px 0;padding:14px 14px 12px}
   .nat-head{display:flex;justify-content:space-between;align-items:center}
-  .nat-name{font-size:17px;font-weight:700;color:#fff}
+  .nat-name{font-size:17px;font-weight:700;color:var(--text)}
   .nat-full{font-size:11px;color:var(--sub);margin-top:2px}
   .nat-chg{font-size:12px;font-weight:600;padding:5px 9px;border-radius:8px;white-space:nowrap}
   .nat-chg.up{color:#ff7a70;background:rgba(255,69,58,.14)}
@@ -308,11 +316,11 @@
   .nat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
   .nat-cell{background:rgba(255,255,255,.05);border-radius:12px;padding:9px 2px;text-align:center}
   .nat-cell .k{font-size:10px;color:var(--sub)}
-  .nat-cell .v{font-size:16px;font-weight:700;color:#fff;margin-top:4px}
+  .nat-cell .v{font-size:16px;font-weight:700;color:var(--text);margin-top:4px}
   .nat-cell.hl .v{color:var(--orange-2)}
   .nat-foot{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--sub);margin-top:10px}
   .nat-empty{background:var(--card);border-radius:18px;margin:12px 16px 0;padding:28px 16px;text-align:center}
-  .nat-empty .t{font-size:14px;font-weight:600;color:#fff}
+  .nat-empty .t{font-size:14px;font-weight:600;color:var(--text)}
   .nat-empty .s{font-size:12px;color:var(--sub);margin-top:6px}
   .nat-loading{background:var(--card);border-radius:18px;margin:12px 16px 0;padding:36px 16px;text-align:center;font-size:12px;color:var(--sub)}
   .spin-dark{width:16px;height:16px;border:2px solid rgba(255,255,255,.18);border-top-color:var(--orange);border-radius:50%;animation:rs-spin .7s linear infinite;display:inline-block;margin-bottom:8px}
@@ -330,7 +338,7 @@
   .fwin{font-size:12px;color:var(--sub);margin-top:10px}
   .fresult{display:flex;align-items:baseline;gap:8px;margin-top:8px}
   .farrow{font-size:26px;font-weight:800;line-height:1}
-  .fbig{font-size:26px;font-weight:700;color:#fff}
+  .fbig{font-size:26px;font-weight:700;color:var(--text)}
   .ftag{margin-left:auto;font-size:10px;color:var(--sub);background:rgba(255,255,255,.08);padding:3px 7px;border-radius:6px}
   .fcard .ton-row{display:flex;gap:10px;margin:12px 0 8px}
   .ton-row{display:flex;gap:8px;margin:8px 0}
@@ -355,7 +363,7 @@
   .fprogress{height:5px;border-radius:3px;background:rgba(255,255,255,.10);margin-top:10px;overflow:hidden}
   .fprogress i{display:block;height:100%;border-radius:3px}
   .fpred{margin-top:14px;background:rgba(255,255,255,.05);border-radius:12px;padding:12px}
-  .fpred-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:#fff}
+  .fpred-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:var(--text)}
   .k2{font-size:10px;color:var(--sub);font-weight:400}
   .pcols{display:flex;margin-top:10px}
   .pcol{flex:1;text-align:center;min-width:0}
@@ -370,14 +378,14 @@
   .fbasis{margin-top:14px}
   .fbh{font-size:13px;font-weight:600;color:var(--orange-2);margin-bottom:6px}
   .fbasis ul{margin:0;padding-left:16px}
-  .fbasis li{font-size:12px;line-height:1.65;color:#c7c7cc;margin-bottom:4px}
-  .fsummary{font-size:12px;line-height:1.6;color:rgba(255,255,255,.92);border-radius:10px;padding:10px;margin-top:10px}
+  .fbasis li{font-size:12px;line-height:1.65;color:var(--body);margin-bottom:4px}
+  .fsummary{font-size:12px;line-height:1.6;color:var(--text);border-radius:10px;padding:10px;margin-top:10px}
   .ffoot{font-size:10px;line-height:1.6;color:var(--sub);margin-top:10px}
-  .fpending{font-size:20px;font-weight:700;color:#fff;margin-top:10px}
+  .fpending{font-size:20px;font-weight:700;color:var(--text);margin-top:10px}
   .fnote{font-size:12px;line-height:1.7;color:var(--sub);margin:8px 0 0}
   .rounds-head{padding:6px 18px 0}
   .rh-top{display:flex;justify-content:space-between;align-items:baseline}
-  .rh-title{font-size:16px;font-weight:700;color:#fff}
+  .rh-title{font-size:16px;font-weight:700;color:var(--text)}
   .rh-sub{font-size:11px;color:var(--sub)}
   .rh-stat{font-size:11px;color:var(--orange-2);margin-top:4px}
   .rh-note{font-size:11px;line-height:1.6;color:var(--sub);margin-top:4px}
@@ -386,6 +394,91 @@
   .retail-box .k{font-size:10px;color:var(--sub);margin-bottom:5px}
   .retail-box .chips{display:flex;gap:7px;flex-wrap:wrap}
 /* part3 end */
+
+  /* ===== 明亮模式：以简约的白色为主 ===== */
+  html[data-theme="light"]{
+    --bg:#f4f4f6;
+    --card:#ffffff;
+    --card-2:#f2f2f7;
+    --line:#e5e5ea;
+    --text:#111113;
+    --sub:#6e6e73;
+    --body:#3a3a3c;
+    --orange:#e06a00;
+    --orange-2:#c75e00;
+    --red:#d92d20;
+    --green:#15803d;
+    --blue:#0a6cff;
+    --up:#d92d20;
+    --down:#15803d;
+    --chart-grid:#d9d9de;
+    --chart-line:#e06a00;
+    --chart-up:#d92d20;
+    --chart-down:#15803d;
+    --dot-ring:#ffffff;
+  }
+  html[data-theme="light"] body{
+    background:radial-gradient(circle at 50% 0%,#ffffff 0%,#ededf1 55%,#e2e2e8 100%);
+  }
+  html[data-theme="light"] .preview-label{color:#6e6e73}
+  html[data-theme="light"] .hint{color:#6e6e73}
+  html[data-theme="light"] .device{
+    background:var(--bg);
+    border-color:#d8d8de;
+    box-shadow:0 30px 80px rgba(0,0,0,.16),inset 0 0 0 2px #fff;
+  }
+  html[data-theme="light"] .signal i,
+  html[data-theme="light"] .battery span{background:#111113}
+  html[data-theme="light"] .battery{border-color:rgba(17,17,19,.75)}
+  html[data-theme="light"] .battery:after{background:rgba(17,17,19,.6)}
+  html[data-theme="light"] .home-indicator{background:#111113}
+  html[data-theme="light"] .nav{background:rgba(255,255,255,.88);border-bottom-color:rgba(0,0,0,.06)}
+  html[data-theme="light"] .tabbar{background:rgba(255,255,255,.95);box-shadow:0 -1px 0 rgba(0,0,0,.04)}
+  html[data-theme="light"] .tabbar button.active{color:var(--orange)}
+  html[data-theme="light"] .sheet{background:#ffffff;box-shadow:0 -10px 40px rgba(0,0,0,.12)}
+  html[data-theme="light"] .sheet-grab{background:#c7c7cc}
+  html[data-theme="light"] .region-search{background:#f2f2f7}
+  html[data-theme="light"] .menu{background:#ffffff;border:1px solid #e5e5ea;box-shadow:0 12px 34px rgba(0,0,0,.16)}
+  html[data-theme="light"] .menu button{color:#111113}
+  html[data-theme="light"] .menu button:hover{background:#f2f2f7}
+  html[data-theme="light"] .toast{background:rgba(255,255,255,.98);color:#111113;border:1px solid #e5e5ea;box-shadow:0 8px 26px rgba(0,0,0,.14)}
+  html[data-theme="light"] .backdrop{background:rgba(0,0,0,.32)}
+  html[data-theme="light"] .modal-mask{background:rgba(0,0,0,.32)}
+  html[data-theme="light"] .modal{background:#ffffff;border-color:#e5e5ea;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+  html[data-theme="light"] .hud{background:rgba(255,255,255,.96);border-color:rgba(0,0,0,.06);box-shadow:0 12px 40px rgba(0,0,0,.18)}
+  html[data-theme="light"] .hud .ic{background:#111113;color:#fff}
+  html[data-theme="light"] .hud .txt{color:#111113}
+  html[data-theme="light"] .switcher{background:#ffffff;border:1px solid #e5e5ea}
+  html[data-theme="light"] .switcher button{color:#6e6e73}
+  html[data-theme="light"] .badge,
+  html[data-theme="light"] .round-badge,
+  html[data-theme="light"] .fbadge,
+  html[data-theme="light"] .sheet-item .badge,
+  html[data-theme="light"] .nat-tag{background:rgba(224,106,0,.10)}
+  html[data-theme="light"] .status.up,
+  html[data-theme="light"] .nat-chg.up{color:#d92d20;background:rgba(217,45,32,.10)}
+  html[data-theme="light"] .status.down,
+  html[data-theme="light"] .nat-chg.down{color:#15803d;background:rgba(21,128,61,.10)}
+  html[data-theme="light"] .status.flat,
+  html[data-theme="light"] .nat-chg.flat{color:#6e6e73;background:rgba(110,110,115,.12)}
+  html[data-theme="light"] .chip{color:#d92d20;background:rgba(217,45,32,.10)}
+  html[data-theme="light"] .chip.down{color:#15803d;background:rgba(21,128,61,.10)}
+  html[data-theme="light"] .chart-tip{background:#f2f2f7}
+  html[data-theme="light"] .fcard{border-color:rgba(0,0,0,.06)}
+  html[data-theme="light"] .ftag{background:#f2f2f7;color:#6e6e73}
+  html[data-theme="light"] .ton-chip{background:#f4f4f7}
+  html[data-theme="light"] .fdiv{background:#e5e5ea}
+  html[data-theme="light"] .fprogress{background:rgba(0,0,0,.08)}
+  html[data-theme="light"] .fpred{background:#f4f4f7}
+  html[data-theme="light"] .ton-flat{background:#f4f4f7}
+  html[data-theme="light"] .tb{background:linear-gradient(180deg,#15803d 0%,rgba(21,128,61,.28) 100%)}
+  html[data-theme="light"] .st-call{background:#f2f2f7}
+  html[data-theme="light"] .spin-dark{border-color:rgba(0,0,0,.12)}
+  html[data-theme="light"] .hero{box-shadow:0 14px 34px rgba(224,106,0,.24),inset 0 1px 0 rgba(255,255,255,.35)}
+  html[data-theme="light"] .card,
+  html[data-theme="light"] .fcard,
+  html[data-theme="light"] .round,
+  html[data-theme="light"] .station{box-shadow:0 1px 2px rgba(0,0,0,.04)}
 </style>
 </head>
 <body>
@@ -413,8 +506,8 @@
           </div>
           <div class="nav-title" id="priceNavTitle">湖南</div>
           <div class="nav-right">
-            <button class="icon-btn" id="refreshBtn" aria-label="刷新" style="color:var(--orange)">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <button class="icon-btn theme-btn" id="themeBtn" aria-label="切换到明亮模式" title="切换明亮/深色模式" style="color:var(--orange)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </button>
             <button class="icon-btn more" id="moreBtn" aria-label="更多">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
@@ -575,8 +668,8 @@
           <div class="nav-left"></div>
           <div class="nav-title">全国油价</div>
           <div class="nav-right">
-            <button class="icon-btn" id="natRefreshBtn" aria-label="刷新全国油价" style="color:var(--orange)">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <button class="icon-btn theme-btn" id="natThemeBtn" aria-label="切换到明亮模式" title="切换明亮/深色模式" style="color:var(--orange)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </button>
           </div>
         </div>
@@ -610,7 +703,7 @@
         </div>
         <div class="card" style="padding:24px 16px;text-align:center;margin-top:12px">
           <div class="modal-logo" style="margin-bottom:10px">油</div>
-          <div style="font-size:18px;font-weight:600;color:#fff">油价查询</div>
+          <div style="font-size:18px;font-weight:600;color:var(--text)">油价查询</div>
           <div style="font-size:12px;color:var(--sub);margin-top:4px">版本 1.0</div>
         </div>
         <div class="card" style="padding:4px 16px">
@@ -618,7 +711,9 @@
           <div class="set-div"></div>
           <div class="set-row"><span class="ic">⌕</span><div><div class="t">全国油价搜索</div><div class="v">支持省份、城市搜索全国 31 个地区油价</div></div></div>
           <div class="set-div"></div>
-          <div class="set-row"><span class="ic">↻</span><div><div class="t">刷新方式</div><div class="v">每次打开、下拉或点击刷新都获取最新数据</div></div></div>
+          <div class="set-row"><span class="ic">↻</span><div><div class="t">刷新方式</div><div class="v">每次打开或下拉刷新都获取最新数据</div></div></div>
+          <div class="set-div"></div>
+          <div class="set-row"><span class="ic">☀</span><div><div class="t">外观模式</div><div class="v" id="themeSettingValue">深色模式 · 点右上角太阳图标切换明亮模式</div></div></div>
           <div class="set-div"></div>
           <div class="set-row"><span class="ic">◎</span><div><div class="t">附近油站</div><div class="v">系统地图检索附近加油站，导航优先使用高德地图</div></div></div>
         </div>
@@ -1246,6 +1341,44 @@
   const $ = (s,root)=> (root||document).querySelector(s);
   const $$ = (s,root)=> Array.from((root||document).querySelectorAll(s));
 
+  // ===== 主题：深色（默认）/ 明亮模式（简约白色），localStorage 持久化 =====
+  const LS_LIGHT = "oilprice_light_mode";
+  const ICON_SUN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const ICON_MOON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8.2 8.2 0 019.5 4a8.5 8.5 0 1010.5 10.5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  let lightMode = lsGet(LS_LIGHT) === "1";
+
+  function cssVar(name, fallback){
+    try{
+      if(typeof getComputedStyle !== "function" || !document.documentElement) return fallback;
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fallback;
+    }catch(e){ return fallback; }
+  }
+
+  function applyTheme(){
+    try{
+      if(document.documentElement){
+        if(lightMode) document.documentElement.setAttribute("data-theme","light");
+        else document.documentElement.removeAttribute("data-theme");
+      }
+    }catch(e){}
+    ["#themeBtn","#natThemeBtn"].forEach(sel=>{
+      const el=$(sel); if(!el) return;
+      el.innerHTML = lightMode ? ICON_MOON : ICON_SUN;
+      el.setAttribute("aria-label", lightMode ? "切换到深色模式" : "切换到明亮模式");
+    });
+    const sv=$("#themeSettingValue");
+    if(sv) sv.textContent = lightMode ? "明亮模式（简约白色主题）" : "深色模式 · 点右上角太阳图标切换明亮模式";
+    if(typeof renderChart === "function"){ try{ renderChart(); }catch(e){} }
+  }
+
+  function toggleTheme(){
+    lightMode = !lightMode;
+    lsSet(LS_LIGHT, lightMode ? "1" : "0");
+    applyTheme();
+    toast(lightMode ? "已切换明亮模式" : "已切换深色模式");
+  }
+
   function toast(msg){
     const el=$("#toast");el.textContent=msg;el.classList.add("show");
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),1800);
@@ -1436,7 +1569,10 @@
 
   function renderChart(){
     const svg=$("#chart");
-    if(!svg || !svg.offsetParent) return;
+    if(!svg) return;
+    // SVGElement 没有 offsetParent，改用实际布局尺寸判断是否可见
+    const box=svg.getBoundingClientRect();
+    if(!box.width || !box.height) return;
     const data=seriesForFuel();
     const W=340,H=190,padL=8,padR=8,padT=20,padB=24;
     const hi=Math.max(...data), lo=Math.min(...data);
@@ -1449,10 +1585,15 @@
       d+=` L ${x(i).toFixed(1)} ${y(data[i-1]).toFixed(1)} L ${x(i).toFixed(1)} ${y(data[i]).toFixed(1)}`;
     }
     const area=d+` L ${x(data.length-1).toFixed(1)} ${base} L ${x(0).toFixed(1)} ${base} Z`;
+    const gridColor=cssVar("--chart-grid","#48484a");
+    const lineColor=cssVar("--chart-line","#ff9f1c");
+    const ringColor=cssVar("--dot-ring","#fff");
+    const hiColor=cssVar("--chart-up","#ff453a");
+    const loColor=cssVar("--chart-down","#30d158");
     let grid="";
     for(let i=0;i<4;i++){
       const gy=padT+i*(base-padT)/3;
-      grid+=`<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="#48484a" stroke-width="1" stroke-dasharray="3 4" opacity=".65"/>`;
+      grid+=`<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="${gridColor}" stroke-width="1" stroke-dasharray="3 4" opacity=".65"/>`;
     }
     const hy=y(hi),ly=y(lo);
     const dates=visibleDates();
@@ -1482,8 +1623,8 @@
       }
     }
     const selMarkup = sel===null ? "" : `
-      <line x1="${x(sel).toFixed(1)}" y1="${(padT-4).toFixed(1)}" x2="${x(sel).toFixed(1)}" y2="${base}" stroke="#ff9f1c" stroke-width="1.2" stroke-dasharray="4 4" opacity=".9"/>
-      <circle cx="${x(sel).toFixed(1)}" cy="${y(data[sel]).toFixed(1)}" r="5.5" fill="#ff9f1c" stroke="#fff" stroke-width="1.5" stroke-opacity=".9"/>`;
+      <line x1="${x(sel).toFixed(1)}" y1="${(padT-4).toFixed(1)}" x2="${x(sel).toFixed(1)}" y2="${base}" stroke="${lineColor}" stroke-width="1.2" stroke-dasharray="4 4" opacity=".9"/>
+      <circle cx="${x(sel).toFixed(1)}" cy="${y(data[sel]).toFixed(1)}" r="5.5" fill="${lineColor}" stroke="${ringColor}" stroke-width="1.5" stroke-opacity=".9"/>`;
     svg.innerHTML=`
       <defs>
         <linearGradient id="fillGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1493,11 +1634,11 @@
       </defs>
       ${grid}
       <path d="${area}" fill="url(#fillGrad)"/>
-      <path d="${d}" fill="none" stroke="#ff9f1c" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="${d}" fill="none" stroke="${lineColor}" stroke-width="2.4" stroke-linejoin="round"/>
       <g>
-        <rect x="0" y="${(hy-9).toFixed(1)}" width="36" height="18" rx="6" fill="#ff453a"/>
+        <rect x="0" y="${(hy-9).toFixed(1)}" width="36" height="18" rx="6" fill="${hiColor}"/>
         <text x="18" y="${(hy+3.5).toFixed(1)}" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">${hi.toFixed(2)}</text>
-        <rect x="0" y="${(ly-9).toFixed(1)}" width="36" height="18" rx="6" fill="#30d158"/>
+        <rect x="0" y="${(ly-9).toFixed(1)}" width="36" height="18" rx="6" fill="${loColor}"/>
         <text x="18" y="${(ly+3.5).toFixed(1)}" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">${lo.toFixed(2)}</text>
       </g>
       ${selMarkup}`;
@@ -1774,7 +1915,7 @@
   $("#forecastBack").addEventListener("click",()=>showScreen("price"));
   $("#backBtn").addEventListener("click",()=>showScreen("search"));
 
-  $("#refreshBtn").addEventListener("click",()=>fetchLatest(false));
+  $("#themeBtn").addEventListener("click",toggleTheme);
 
   $("#moreBtn").addEventListener("click",e=>{
     positionMenu($("#moreMenu"),e.currentTarget);
@@ -1834,7 +1975,7 @@
     $$("#natFilters .nat-filter").forEach(x=>x.classList.toggle("active",x===b));
     renderNational();
   }));
-  $("#natRefreshBtn").addEventListener("click",()=>fetchNational(false));
+  $("#natThemeBtn").addEventListener("click",toggleTheme);
 
   // 附近油站：搜索与半径切换
   $("#nearSearchBtn").addEventListener("click",()=>{
@@ -1868,6 +2009,7 @@
     app.addEventListener("touchend",()=>{ tracking=false; },{passive:true});
   })();
 
+  applyTheme();
   renderPrices();
   renderForecast();
   renderRounds();

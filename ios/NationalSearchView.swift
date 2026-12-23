@@ -139,7 +139,7 @@ struct NationalSearchView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(AppColor.card)
+        .background(AppColor.field)
         .cornerRadius(14)
     }
 
@@ -154,7 +154,7 @@ struct NationalSearchView: View {
                         .foregroundColor(filter == item ? .white : AppColor.sub)
                         .padding(.horizontal, 13)
                         .padding(.vertical, 7)
-                        .background(filter == item ? AppColor.orange : AppColor.card)
+                        .background(filter == item ? AppColor.orange : AppColor.chip)
                         .cornerRadius(10)
                 }
                 .buttonStyle(.plain)
@@ -214,8 +214,7 @@ struct NationalSearchView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(AppColor.card)
-        .cornerRadius(14)
+        .flatCard(radius: 14)
     }
 
     private var loadingCard: some View {
@@ -227,8 +226,7 @@ struct NationalSearchView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 40)
-        .background(AppColor.card)
-        .cornerRadius(18)
+        .flatCard(radius: 18)
     }
 
     private var emptyCard: some View {
@@ -242,8 +240,7 @@ struct NationalSearchView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 32)
         .padding(.horizontal, 16)
-        .background(AppColor.card)
-        .cornerRadius(18)
+        .flatCard(radius: 18)
     }
 
     private func footer(_ board: NationalPriceBoard) -> some View {
@@ -313,8 +310,7 @@ private struct NationalPriceCard: View {
             .foregroundColor(AppColor.sub)
         }
         .padding(14)
-        .background(AppColor.card)
-        .cornerRadius(18)
+        .flatCard(radius: 18)
     }
 
     private func priceCell(_ title: String, _ value: String, highlighted: Bool = false) -> some View {

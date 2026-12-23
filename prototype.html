@@ -505,6 +505,11 @@
   html[data-theme="light"] .menu{background:#ffffff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.10)}
   html[data-theme="light"] .toast{background:#ffffff;color:#000;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.10)}
   html[data-theme="light"] .modal{background:#ffffff;border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.14)}
+  /* ===== 安卓原生壳适配：隐藏原型自带的模拟状态栏与 Home 指示条 ===== */
+  html.app-android .statusbar,
+  html.app-android .home-indicator{display:none}
+  html.app-android .tabbar{height:60px;padding-bottom:8px}
+  html.app-android .app{padding-bottom:72px}
 </style>
 </head>
 <body>
@@ -1219,15 +1224,46 @@
   }
 
   let nearbyRefreshing=false;
+  function loadNearby(lat,lng,onDone){
+    stationCoords={lat:lat,lng:lng};
+    stationLoading=true;
+    renderStations();
+    const radius=RADII[radiusIdx];
+    fetchNearbyStations(lat,lng,radius).then(list=>{
+      stationList=list;
+      stationNote="数据来源：OpenStreetMap · 附近 "+radius+" 公里 · 共 "+list.length+" 个油站";
+      stationLoading=false;
+      renderStations();
+      if(onDone) onDone(true);
+    }).catch(()=>{
+      stationLoading=false;
+      stationList=STATIONS.slice();
+      stationNote="未获取到附近实时油站（Overpass 暂不可用），已显示示例油站";
+      renderStations();
+      if(onDone) onDone(false);
+    });
+  }
   function refreshNearby(silent){
     if(nearbyRefreshing) return;
     nearbyRefreshing=true;
     if(!silent) toast("正在刷新附近油站…");
-    setTimeout(()=>{
-      nearbyRefreshing=false;
-      renderStations();
-      if(!silent){ toast("附近油站已刷新"); showHud(true,"刷新成功"); }
-    },600);
+    getPosition(coords=>{
+      if(coords && typeof coords.lat==="number" && typeof coords.lng==="number"){
+        loadNearby(coords.lat,coords.lng,ok=>{
+          nearbyRefreshing=false;
+          if(!silent){
+            toast(ok?"附近油站已刷新":"附近油站刷新失败");
+            showHud(ok, ok?"刷新成功":"刷新失败");
+          }
+        });
+      }else{
+        nearbyRefreshing=false;
+        stationList=STATIONS.slice();
+        stationNote="未获取到定位，已显示示例油站";
+        renderStations();
+        if(!silent){ toast("定位失败，显示示例油站"); showHud(false,"刷新失败"); }
+      }
+    });
   }
 
   function refreshActive(silent){
@@ -1363,6 +1399,7 @@
   let filter = "全部";
   let bellOn = false;
   let toastTimer = null;
+  let currentScreen = "price";
 
   const $ = (s,root)=> (root||document).querySelector(s);
   const $$ = (s,root)=> Array.from((root||document).querySelectorAll(s));
@@ -1395,6 +1432,9 @@
     });
     const sv=$("#themeSettingValue");
     if(sv) sv.textContent = lightMode ? "明亮模式 · 纯白底黑字，iOS 扁平风格" : "深色模式 · 点右上角太阳图标切换明亮模式";
+    if(window.AndroidBridge && window.AndroidBridge.setTheme){
+      try{ window.AndroidBridge.setTheme(lightMode); }catch(e){}
+    }
     if(typeof renderChart === "function"){ try{ renderChart(); }catch(e){} }
   }
 
@@ -1518,27 +1558,86 @@
     {name:"中国石化玫瑰园加油站",addr:"白沙洲街道马家河村",phone:"0731-88083456",dist:"2.2km",lat:28.2600,lng:112.8700},
     {name:"和顺石油雷高加油站",addr:"雷锋大道与银星路交汇处",phone:"",dist:"2.6km",lat:28.2660,lng:112.8760}
   ];
+  const SAMPLE_NOTE="示例油站 · 下拉刷新或开启定位后查询附近真实油站";
   let stationQuery="";
+  let stationList=STATIONS.slice();
+  let stationNote=SAMPLE_NOTE;
+  let stationCoords=null;
+  let stationLoading=false;
+  let stationTried=false;
+  const RADII=[5,10,3];
+  let radiusIdx=0;
+
+  function haversine(lat1,lng1,lat2,lng2){
+    const toRad=x=>x*Math.PI/180;
+    const dLat=toRad(lat2-lat1), dLng=toRad(lng2-lng1);
+    const a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)*Math.sin(dLng/2);
+    return 2*6371000*Math.asin(Math.min(1,Math.sqrt(a)));
+  }
+  function fmtDistance(m){ return m>=1000 ? (m/1000).toFixed(1)+"km" : Math.round(m)+"m"; }
+
+  // OpenStreetMap Overpass：查询当前位置附近的加油站（免密钥，失败自动回退示例油站）
+  async function fetchNearbyStations(lat,lng,radiusKm){
+    const query='[out:json][timeout:12];nwr["amenity"="fuel"](around:'+Math.round(radiusKm*1000)+','+lat.toFixed(5)+','+lng.toFixed(5)+');out center 40;';
+    const dataPart='?data='+encodeURIComponent(query);
+    const bases=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+    let lastErr=null;
+    for(let bi=0;bi<bases.length;bi++){
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),12000);
+      try{
+        const res=await fetch(bases[bi]+dataPart,{signal:controller.signal});
+        if(!res.ok) throw new Error("HTTP "+res.status);
+        const data=await res.json();
+        const out=[];
+        (data.elements||[]).forEach(el=>{
+          const cLat=typeof el.lat==="number"?el.lat:(el.center&&el.center.lat);
+          const cLon=typeof el.lon==="number"?el.lon:(el.center&&el.center.lon);
+          if(typeof cLat!=="number"||typeof cLon!=="number") return;
+          const t=el.tags||{};
+          const name=t.name||t.brand||t.operator||"加油站";
+          const addr=t["addr:full"]||[t["addr:province"],t["addr:city"],t["addr:district"],t["addr:street"],t["addr:housenumber"]].filter(Boolean).join("")||"暂无地址信息";
+          const phone=t.phone||t["contact:phone"]||"";
+          const dist=haversine(lat,lng,cLat,cLon);
+          out.push({name:name,addr:addr,phone:phone,dist:fmtDistance(dist),lat:cLat,lng:cLon,_d:dist});
+        });
+        out.sort((a,b)=>a._d-b._d);
+        if(out.length) return out.slice(0,30);
+      }catch(err){ lastErr=err; }
+      finally{ clearTimeout(timer); }
+    }
+    throw lastErr || new Error("附近没有检索到油站");
+  }
+
+  function stationsHtml(items){
+    return items.map(s=>`<div class="station">
+      <div class="station-head">
+        <div><div class="station-name">${escapeHtml(s.name)}</div><div class="station-sub">加油站</div></div>
+        <div class="station-dist"><b>${escapeHtml(s.dist)}</b><span>距离</span></div>
+      </div>
+      <div class="station-addr"><span>ⓘ</span><span>${escapeHtml(s.addr)}</span></div>
+      <div class="station-btns">
+        ${s.phone?`<a class="st-call" href="tel:${escapeHtml(s.phone)}">📞 电话</a>`:'<span></span>'}
+        <a class="st-nav" href="https://uri.amap.com/navigation?to=${s.lng},${s.lat},${encodeURIComponent(s.name)}&mode=car&policy=1&src=oilprice&coordinate=gaode&callnative=1" target="_blank" rel="noopener">🧭 高德导航</a>
+      </div>
+    </div>`).join("");
+  }
+
   function renderStations(){
     const list=$("#stationList");
     if(!list) return;
+    if(stationLoading){
+      list.innerHTML='<div class="card info-card"><div class="info-head"><span class="dot">ⓘ</span>正在查找附近油站…</div></div>';
+      return;
+    }
     const q=stationQuery.trim().toLowerCase();
-    const items=STATIONS.filter(s=>!q||s.name.toLowerCase().indexOf(q)>=0||s.addr.indexOf(q)>=0);
+    const items=stationList.filter(s=>!q||s.name.toLowerCase().indexOf(q)>=0||s.addr.toLowerCase().indexOf(q)>=0);
     if(!items.length){
       list.innerHTML='<div class="card info-card"><div class="info-head">没有找到匹配的油站</div></div>';
       return;
     }
-    list.innerHTML=items.map(s=>`<div class="station">
-      <div class="station-head">
-        <div><div class="station-name">${s.name}</div><div class="station-sub">加油站</div></div>
-        <div class="station-dist"><b>${s.dist}</b><span>距离</span></div>
-      </div>
-      <div class="station-addr"><span>ⓘ</span><span>${s.addr}</span></div>
-      <div class="station-btns">
-        ${s.phone?`<a class="st-call" href="tel:${s.phone}">📞 电话</a>`:'<span></span>'}
-        <a class="st-nav" href="https://uri.amap.com/navigation?to=${s.lng},${s.lat},${encodeURIComponent(s.name)}&mode=car&policy=1&src=oilprice&coordinate=gaode&callnative=1" target="_blank" rel="noopener">🧭 高德导航</a>
-      </div>
-    </div>`).join("");
+    const note=stationNote?'<div style="text-align:center;font-size:10px;color:var(--sub);margin:10px 0 0">'+escapeHtml(stationNote)+'</div>':"";
+    list.innerHTML=stationsHtml(items)+note;
   }
 
   function renderPrices(){
@@ -1564,6 +1663,7 @@
   }
 
   function showScreen(name){
+    currentScreen = (name==="history") ? "price" : name;
     const isHome = name==="price" || name==="history" || name==="forecast";
     $("#screen-price").classList.toggle("active",name==="price"||name==="history");
     $("#screen-forecast").classList.toggle("active",name==="forecast");
@@ -1577,7 +1677,13 @@
       b.classList.toggle("active",on);
     });
     if(name==="forecast") renderForecast();
-    if(name==="nearby") renderStations();
+    if(name==="nearby"){
+      renderStations();
+      if(!stationCoords && !nearbyRefreshing && !stationTried){
+        stationTried=true;
+        refreshNearby(true);
+      }
+    }
     if(name==="search"){
       renderNational();
       if(!nationalRows && !nationalLoading) fetchNational(true);
@@ -1859,30 +1965,59 @@
       setLocateHint("定位失败，已默认湖南");
     }
   }
+  // 统一获取定位：优先浏览器/WebView geolocation，失败时回退到安卓原生定位桥（不依赖 Google 服务）
+  let pendingLocateDone=null;
+  window.onAndroidLocation=function(lat,lng){
+    const cb=pendingLocateDone;
+    pendingLocateDone=null;
+    if(!cb) return;
+    if(lat===null||lng===null||isNaN(lat)||isNaN(lng)){ cb(null); return; }
+    cb({lat:Number(lat),lng:Number(lng)});
+  };
+  function getPosition(cb){
+    let settled=false;
+    const done=coords=>{ if(settled) return; settled=true; cb(coords); };
+    const askAndroid=()=>{
+      if(settled) return true;
+      if(!(window.AndroidBridge && window.AndroidBridge.locate)) return false;
+      let timer=null;
+      pendingLocateDone=function(coords){
+        if(timer) clearTimeout(timer);
+        done(coords);
+      };
+      timer=setTimeout(()=>{ if(pendingLocateDone){ pendingLocateDone=null; done(null); } }, 10000);
+      try{ window.AndroidBridge.locate(); }
+      catch(e){ if(timer) clearTimeout(timer); pendingLocateDone=null; done(null); }
+      return true;
+    };
+    // 安卓壳内若 WebView 定位迟迟不返回（无 Google 服务等），1.5 秒后直接回退原生定位
+    const fallbackDelay = (window.AndroidBridge && window.AndroidBridge.locate) ? 1500 : 9000;
+    if(navigator.geolocation){
+      const timer=setTimeout(()=>{ if(!settled){ if(!askAndroid()) done(null); } }, fallbackDelay);
+      navigator.geolocation.getCurrentPosition(
+        pos=>{ clearTimeout(timer); done({lat:pos.coords.latitude,lng:pos.coords.longitude}); },
+        ()=>{ clearTimeout(timer); if(!askAndroid()) done(null); },
+        {enableHighAccuracy:false,timeout:8000,maximumAge:60000}
+      );
+    }else if(!askAndroid()){
+      done(null);
+    }
+  }
   function locateUser(){
     if(locating) return;
-    if(!navigator.geolocation){ locateFallback(); return; }
     locating=true;
     setLocateLoading(true);
     setLocateHint("正在定位…",true);
-    let done=false;
-    const finishFail=()=>{
-      if(done) return;
-      done=true; locating=false; setLocateLoading(false);
-      locateFallback();
-    };
-    const timer=setTimeout(finishFail,9000);
-    navigator.geolocation.getCurrentPosition(
-      pos=>{
-        if(done) return;
-        done=true; clearTimeout(timer); locating=false; setLocateLoading(false);
-        const prov=guessProvince(pos.coords.latitude,pos.coords.longitude);
+    getPosition(coords=>{
+      locating=false; setLocateLoading(false);
+      if(coords && typeof coords.lat==="number" && typeof coords.lng==="number"){
+        const prov=guessProvince(coords.lat,coords.lng);
         applyRegion(prov,true,false);
         setLocateHint("已定位到"+prov);
-      },
-      ()=>{ clearTimeout(timer); finishFail(); },
-      {enableHighAccuracy:false,timeout:8000,maximumAge:60000}
-    );
+      }else{
+        locateFallback();
+      }
+    });
   }
 
   // 选择地区：搜索 + 手动设为默认地址
@@ -2011,12 +2146,15 @@
     if(show) $("#nearSearch").focus(); else { $("#nearSearch").value=""; stationQuery=""; renderStations(); }
   });
   $("#nearSearch").addEventListener("input",e=>{ stationQuery=e.target.value; renderStations(); });
-  const radii=["5公里","10公里","3公里"];
-  let radiusIdx=0;
   $("#radiusBtn").addEventListener("click",()=>{
-    radiusIdx=(radiusIdx+1)%radii.length;
-    $("#radiusBtn").innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4l2.5 2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> ${radii[radiusIdx]}`;
-    renderStations();
+    radiusIdx=(radiusIdx+1)%RADII.length;
+    $("#radiusBtn").innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4l2.5 2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> ${RADII[radiusIdx]}公里`;
+    if(stationCoords){
+      loadNearby(stationCoords.lat,stationCoords.lng,null);
+    }else{
+      stationNote=SAMPLE_NOTE;
+      renderStations();
+    }
   });
 
   // 下拉刷新（原型模拟）：顶部下拉超过阈值触发
@@ -2035,6 +2173,31 @@
     app.addEventListener("touchend",()=>{ tracking=false; },{passive:true});
   })();
 
+  // 安卓原生壳：平台标记、外部链接（电话 / 高德）、返回键处理
+  if(window.AndroidBridge){
+    try{ document.documentElement.classList.add("app-android"); }catch(e){}
+    document.addEventListener("click",function(e){
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if(!a) return;
+      var href = a.getAttribute("href") || "";
+      if(href.indexOf("tel:")===0 || href.indexOf("sms:")===0 || href.indexOf("mailto:")===0 || href.indexOf("https://uri.amap.com")===0){
+        e.preventDefault();
+        try{ window.AndroidBridge.openUrl(href); }catch(err){}
+      }
+    }, true);
+  }
+  window.androidBack = function(){
+    var sheet=$("#regionSheet"), backdrop=$("#backdrop"), modal=$("#versionModal");
+    if(sheet && sheet.classList.contains("show")){
+      sheet.classList.remove("show");
+      if(backdrop) backdrop.classList.remove("show");
+      return true;
+    }
+    if(modal && modal.classList.contains("show")){ modal.classList.remove("show"); return true; }
+    if($$(".menu.show").length){ hideMenus(); return true; }
+    if(currentScreen && currentScreen!=="price"){ showScreen("price"); return true; }
+    return false;
+  };
   applyTheme();
   renderPrices();
   renderForecast();

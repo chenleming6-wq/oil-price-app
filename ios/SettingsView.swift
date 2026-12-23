@@ -37,7 +37,7 @@ struct SettingsView: View {
                             Divider().background(AppColor.line)
                             settingRow(icon: "arrow.clockwise", title: "刷新方式", value: "每次打开或下拉刷新都获取最新数据")
                             Divider().background(AppColor.line)
-                            settingRow(icon: "sun.max.fill", title: "外观模式", value: theme.isLight ? "明亮模式（简约白色主题）" : "深色模式 · 点右上角太阳图标切换明亮模式")
+                            settingRow(icon: "sun.max.fill", title: "外观模式", value: theme.isLight ? "明亮模式 · 纯白底黑字，iOS 扁平风格" : "深色模式 · 点右上角太阳图标切换明亮模式")
                             Divider().background(AppColor.line)
                             settingRow(icon: "location.circle", title: "附近油站", value: "系统地图检索附近加油站，导航优先使用高德地图")
                         }

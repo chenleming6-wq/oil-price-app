@@ -394,7 +394,7 @@ private struct HeroCard: View {
                                     .font(.system(size: 9, weight: .semibold))
                                     .opacity(0.85)
                             }
-                            .foregroundColor(.white)
+                            .foregroundColor(AppColor.onHero)
                         }
                         .buttonStyle(.plain)
 
@@ -403,15 +403,16 @@ private struct HeroCard: View {
                             Group {
                                 if isLocating {
                                     ProgressView()
+                                        .progressViewStyle(CircularProgressViewStyle(tint: AppColor.onHero))
                                         .scaleEffect(0.55)
                                 } else {
                                     Image(systemName: "location.circle")
                                         .font(.system(size: 15, weight: .semibold))
                                 }
                             }
-                            .foregroundColor(.white)
+                            .foregroundColor(AppColor.onHero)
                             .frame(width: 26, height: 26)
-                            .background(Color.white.opacity(0.2))
+                            .background(AppColor.onHero.opacity(0.14))
                             .clipShape(Circle())
                         }
                         .buttonStyle(.plain)
@@ -422,7 +423,7 @@ private struct HeroCard: View {
                     if !locateHint.isEmpty {
                         Text(locateHint)
                             .font(.system(size: 10))
-                            .foregroundColor(.white.opacity(0.88))
+                            .foregroundColor(AppColor.onHero.opacity(0.8))
                             .lineLimit(1)
                     }
                 }
@@ -432,6 +433,7 @@ private struct HeroCard: View {
                 HStack(spacing: 5) {
                     if refreshStatus == .loading {
                         ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: AppColor.onHero))
                             .scaleEffect(0.6)
                         Text("刷新中…")
                     } else if refreshStatus == .success {
@@ -445,21 +447,22 @@ private struct HeroCard: View {
                     }
                 }
                 .font(.system(size: 11))
-                .foregroundColor(.white.opacity(0.9))
+                .foregroundColor(AppColor.onHero.opacity(0.85))
             }
 
             VStack(spacing: 2) {
                 Text("92号汽油")
                     .font(.system(size: 13))
-                    .foregroundColor(.white.opacity(0.92))
+                    .foregroundColor(AppColor.onHero.opacity(0.82))
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text("¥").font(.system(size: 24, weight: .semibold))
                     Text(region.price("92").priceText)
                         .font(.system(size: 46, weight: .bold))
                     Text("元/升")
                         .font(.system(size: 13))
-                        .foregroundColor(.white.opacity(0.9))
+                        .foregroundColor(AppColor.onHero.opacity(0.82))
                 }
+                .foregroundColor(AppColor.onHero)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 16)
@@ -473,7 +476,7 @@ private struct HeroCard: View {
 
             Rectangle()
                 .frame(height: 1)
-                .foregroundColor(.white.opacity(0.25))
+                .foregroundColor(AppColor.onHero.opacity(0.22))
                 .padding(.top, 16)
 
             Button(action: onNext) {
@@ -490,13 +493,13 @@ private struct HeroCard: View {
                             .font(.system(size: 12))
                     }
                     .font(.system(size: 12))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppColor.onHero)
                     .padding(.top, 12)
 
                     Text(forecastText)
                         .font(.system(size: 11))
                         .lineSpacing(4)
-                        .foregroundColor(.white.opacity(0.92))
+                        .foregroundColor(AppColor.onHero.opacity(0.9))
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 7)
@@ -508,14 +511,13 @@ private struct HeroCard: View {
         .padding(18)
         .background(
             LinearGradient(
-                colors: [Color(red: 1, green: 0.62, blue: 0.14),
-                         Color(red: 1, green: 0.48, blue: 0)],
+                colors: [AppColor.heroStart, AppColor.heroEnd],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
         )
         .cornerRadius(22)
-        .shadow(color: AppColor.orange.opacity(0.3), radius: 20, y: 10)
+        .shadow(color: AppColor.heroShadow, radius: 14, y: 6)
         .padding(.horizontal, 16)
         .padding(.top, 12)
     }
@@ -529,9 +531,10 @@ private struct MiniPrice: View {
         VStack(spacing: 4) {
             Text(title)
                 .font(.system(size: 11))
-                .foregroundColor(.white.opacity(0.85))
+                .foregroundColor(AppColor.onHero.opacity(0.8))
             Text("¥\(value.priceText)")
                 .font(.system(size: 17, weight: .bold))
+                .foregroundColor(AppColor.onHero)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)

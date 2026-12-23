@@ -35,7 +35,7 @@ struct ForecastView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppColor.bg.ignoresSafeArea()
             ScrollView {
                 content
             }
@@ -86,7 +86,7 @@ struct ForecastView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("历次调价回顾")
                     .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppColor.text)
                 Spacer()
                 Text("2026年 · 第1~\(rounds.count)轮")
                     .font(.system(size: 11))
@@ -190,8 +190,8 @@ struct ForecastView: View {
 
 private func statusColor(_ status: AdjustStatus) -> Color {
     switch status {
-    case .up: return AppColor.red
-    case .down: return AppColor.green
+    case .up: return AppColor.up
+    case .down: return AppColor.down
     case .flat: return AppColor.sub
     }
 }
@@ -221,7 +221,7 @@ private struct ForecastHeroCard: View {
             header
             resultBlock
             retailBlock
-            Divider().background(Color.white.opacity(0.08))
+            Divider().background(AppColor.line)
             rateBlock
             predictedBox
             trendBlock
@@ -285,14 +285,14 @@ private struct ForecastHeroCard: View {
                         .foregroundColor(tone)
                     Text("预计\(forecast.status.rawValue)")
                         .font(.system(size: 26, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppColor.text)
                     Spacer(minLength: 0)
                     Text("机构测算")
                         .font(.system(size: 10))
                         .foregroundColor(AppColor.sub)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(Color.white.opacity(0.08))
+                        .background(AppColor.chip)
                         .cornerRadius(6)
                 }
             }
@@ -308,7 +308,7 @@ private struct ForecastHeroCard: View {
 
     private func tonBlock(title: String, value: Double) -> some View {
         let positive = value >= 0
-        let color = positive ? Color(red: 1, green: 0.48, blue: 0.44) : AppColor.green
+        let color = positive ? AppColor.up : AppColor.down
         let number = String(format: "%+.0f", value)
         return VStack(alignment: .leading, spacing: 4) {
             Text(title)
@@ -326,7 +326,7 @@ private struct ForecastHeroCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(Color.white.opacity(0.06))
+        .background(AppColor.chip)
         .cornerRadius(12)
     }
 
@@ -345,7 +345,7 @@ private struct ForecastHeroCard: View {
 
     private func retailChip(_ item: ForecastRetailChange) -> some View {
         let positive = item.value >= 0
-        let color = positive ? Color(red: 1, green: 0.48, blue: 0.44) : AppColor.green
+        let color = positive ? AppColor.up : AppColor.down
         let arrow = positive ? "↑" : "↓"
         return Text("\(item.name) \(arrow)\(abs(item.value).priceText)元/升")
             .font(.system(size: 11, weight: .semibold))
@@ -360,8 +360,8 @@ private struct ForecastHeroCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 8) {
                 metric(title: "三地原油变化率", value: String(format: "%+.2f%%", forecast.changeRate), color: tone)
-                metric(title: "周期原油均价", value: "$\(forecast.crudeAverage.priceText)", color: .white)
-                metric(title: "计价周期", value: "\(forecast.progressedDays)/\(forecast.totalDays) 个工作日", color: .white)
+                metric(title: "周期原油均价", value: "$\(forecast.crudeAverage.priceText)", color: AppColor.text)
+                metric(title: "计价周期", value: "\(forecast.progressedDays)/\(forecast.totalDays) 个工作日", color: AppColor.text)
             }
             ProgressView(value: forecast.progress, total: 1.0)
                 .progressViewStyle(LinearProgressViewStyle(tint: tone))
@@ -387,7 +387,7 @@ private struct ForecastHeroCard: View {
             HStack {
                 Text("\(region.name) · 调价后预计价")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppColor.text)
                 Spacer()
                 Text("按当前价 + 预计升价变化测算")
                     .font(.system(size: 10))
@@ -401,7 +401,7 @@ private struct ForecastHeroCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.05))
+        .background(AppColor.chip)
         .cornerRadius(12)
     }
 
@@ -409,7 +409,7 @@ private struct ForecastHeroCard: View {
         let current = region.price(item.key)
         let predicted = current > 0 ? current + item.value : 0
         let positive = item.value >= 0
-        let color = positive ? Color(red: 1, green: 0.48, blue: 0.44) : AppColor.green
+        let color = positive ? AppColor.up : AppColor.down
         return VStack(spacing: 3) {
             Text(item.name)
                 .font(.system(size: 11))
@@ -429,7 +429,7 @@ private struct ForecastHeroCard: View {
             HStack {
                 Text("本轮预测幅度走势")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppColor.text)
                 Spacer()
                 Text("单位：元/吨 · 负数为预计下调")
                     .font(.system(size: 10))
@@ -456,7 +456,7 @@ private struct ForecastHeroCard: View {
                     Text(line)
                         .font(.system(size: 12))
                         .lineSpacing(3)
-                        .foregroundColor(Color(red: 0.78, green: 0.78, blue: 0.80))
+                        .foregroundColor(AppColor.body)
                     Spacer(minLength: 0)
                 }
             }
@@ -471,7 +471,7 @@ private struct ForecastHeroCard: View {
             Text(forecast.summary)
                 .font(.system(size: 12))
                 .lineSpacing(3)
-                .foregroundColor(.white.opacity(0.92))
+                .foregroundColor(AppColor.body)
             Spacer(minLength: 0)
         }
         .padding(10)
@@ -545,7 +545,7 @@ private struct ForecastPendingCard: View {
 
             Text("下一调价窗口：\(schedule.nextAdjust)")
                 .font(.system(size: 20, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.text)
 
             Text(schedule.remainDays > 0 ? "距调价窗口还有 \(schedule.remainDays) 天" : "今晚 24:00 调价")
                 .font(.system(size: 13))
@@ -569,21 +569,21 @@ private struct ForecastHUDView: View {
         VStack(spacing: 12) {
             Image(systemName: message.success ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .font(.system(size: 44, weight: .regular))
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.hudText)
             Text(message.text)
                 .font(.system(size: 15, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.hudText)
                 .multilineTextAlignment(.center)
         }
         .padding(.vertical, 24)
         .padding(.horizontal, 34)
-        .background(Color.black.opacity(0.86))
+        .background(AppColor.hudBg)
         .cornerRadius(20)
         .overlay(
             RoundedRectangle(cornerRadius: 20)
-                .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+                .stroke(AppColor.hudStroke, lineWidth: 0.5)
         )
-        .shadow(color: Color.black.opacity(0.45), radius: 18, y: 8)
+        .shadow(color: AppColor.hudShadow, radius: 18, y: 8)
         .padding(.horizontal, 30)
     }
 }
@@ -615,7 +615,7 @@ private struct RoundCard: View {
             HStack {
                 Text("📅 \(round.date)")
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppColor.text)
                 Spacer()
                 Text(round.weekday)
                     .font(.system(size: 12))
@@ -633,7 +633,7 @@ private struct RoundCard: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white.opacity(0.06))
+                .background(AppColor.chip)
                 .cornerRadius(9)
             } else {
                 HStack(spacing: 8) {
@@ -661,7 +661,7 @@ private struct RoundCard: View {
                 Text(round.reason)
                     .font(.system(size: 12))
                     .lineSpacing(3)
-                    .foregroundColor(Color(red: 0.72, green: 0.72, blue: 0.74))
+                    .foregroundColor(AppColor.body)
                 Spacer(minLength: 0)
             }
         }
@@ -682,7 +682,7 @@ private struct RoundCard: View {
                     let arrow = positive ? "↑" : "↓"
                     Text("\(names[index]) \(arrow)\(abs(change).priceText)")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(positive ? Color(red: 1, green: 0.48, blue: 0.44) : AppColor.green)
+                        .foregroundColor(positive ? AppColor.up : AppColor.down)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
                         .background((positive ? AppColor.red : AppColor.green).opacity(0.12))
@@ -694,7 +694,7 @@ private struct RoundCard: View {
 
     private func tonChip(title: String, value: Double) -> some View {
         let positive = value >= 0
-        let color = positive ? Color(red: 1, green: 0.48, blue: 0.44) : AppColor.green
+        let color = positive ? AppColor.up : AppColor.down
         let sign = value > 0 ? "+" : ""
         return HStack(spacing: 5) {
             Text(title)

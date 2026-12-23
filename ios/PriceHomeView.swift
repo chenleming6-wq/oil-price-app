@@ -44,7 +44,7 @@ struct PriceHomeView: View {
     var body: some View {
         CompatNavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                AppColor.bg.ignoresSafeArea()
 
                 GeometryReader { geo in
                     ScrollView {
@@ -119,12 +119,7 @@ struct PriceHomeView: View {
                     .accessibilityLabel("搜索全国油价")
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button {
-                        Task { await refresh(showHUD: true) }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                            .foregroundColor(AppColor.orange)
-                    }
+                    ThemeToggleButton()
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
@@ -329,20 +324,20 @@ private struct RefreshHUDView: View {
         VStack(spacing: 12) {
             Image(systemName: message.success ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .font(.system(size: 48, weight: .regular))
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.hudText)
             Text(message.text)
                 .font(.system(size: 15, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.hudText)
         }
         .padding(.vertical, 26)
         .padding(.horizontal, 46)
-        .background(Color.black.opacity(0.86))
+        .background(AppColor.hudBg)
         .cornerRadius(20)
         .overlay(
             RoundedRectangle(cornerRadius: 20)
-                .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+                .stroke(AppColor.hudStroke, lineWidth: 0.5)
         )
-        .shadow(color: Color.black.opacity(0.45), radius: 18, y: 8)
+        .shadow(color: AppColor.hudShadow, radius: 18, y: 8)
     }
 }
 
@@ -626,7 +621,7 @@ private struct RegionSheet: View {
                     .foregroundColor(AppColor.sub)
                 TextField("搜索省份 / 城市，如 湖南、北京、广州", text: $query)
                     .font(.system(size: 14))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppColor.text)
                     .compatSearchField()
                 if !query.isEmpty {
                     Button {
@@ -641,7 +636,7 @@ private struct RegionSheet: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(Color.white.opacity(0.06))
+            .background(AppColor.field)
             .cornerRadius(12)
             .padding(.horizontal, 16)
 
@@ -664,7 +659,7 @@ private struct RegionSheet: View {
                                     HStack(spacing: 6) {
                                         Text(row.region)
                                             .font(.system(size: 15, weight: .medium))
-                                            .foregroundColor(.white)
+                                            .foregroundColor(AppColor.text)
                                         if row.region == defaultName {
                                             Text("默认")
                                                 .font(.system(size: 10, weight: .semibold))

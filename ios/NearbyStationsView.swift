@@ -209,7 +209,7 @@ struct NearbyStationsView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(AppColor.card)
+        .background(AppColor.field)
         .cornerRadius(12)
     }
 
@@ -468,8 +468,7 @@ private struct StationCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppColor.card)
-        .cornerRadius(18)
+        .flatCard(radius: 18)
     }
 
     private var distanceText: String {

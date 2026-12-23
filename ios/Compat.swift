@@ -141,7 +141,7 @@ private struct LegacyPullToRefresh: ViewModifier {
 
             if isRefreshing {
                 ProgressView()
-                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    .progressViewStyle(CircularProgressViewStyle(tint: AppColor.text))
                     .padding(.top, 6)
             }
         }

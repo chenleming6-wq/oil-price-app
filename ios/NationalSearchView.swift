@@ -17,7 +17,7 @@ struct NationalSearchView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AppColor.bg.ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 12) {
@@ -60,13 +60,7 @@ struct NationalSearchView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    Task { await load(showHUD: true) }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .foregroundColor(AppColor.orange)
-                }
-                .accessibilityLabel("刷新全国油价")
+                ThemeToggleButton()
             }
         }
         .compatRefreshable {
@@ -130,7 +124,7 @@ struct NationalSearchView: View {
                 .foregroundColor(AppColor.sub)
             TextField("搜索省份 / 城市，如 湖南、北京、广州", text: $query)
                 .font(.system(size: 15))
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.text)
                 .compatSearchField()
             if !query.isEmpty {
                 Button {
@@ -209,7 +203,7 @@ struct NationalSearchView: View {
                     .foregroundColor(AppColor.orangeLight)
                 Text("在线接口暂时不可用，当前显示内置离线快照")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppColor.text)
             }
             if !board.failures.isEmpty {
                 Text(board.failures.joined(separator: "；"))
@@ -283,7 +277,7 @@ private struct NationalPriceCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.region)
                         .font(.system(size: 17, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppColor.text)
                     Text(item.fullName)
                         .font(.system(size: 11))
                         .foregroundColor(AppColor.sub)
@@ -330,13 +324,13 @@ private struct NationalPriceCard: View {
                 .foregroundColor(AppColor.sub)
             Text(value)
                 .font(.system(size: 16, weight: .bold))
-                .foregroundColor(highlighted ? AppColor.orangeLight : .white)
+                .foregroundColor(highlighted ? AppColor.orangeLight : AppColor.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 9)
-        .background(Color.white.opacity(0.05))
+        .background(AppColor.chip)
         .cornerRadius(12)
     }
 }
@@ -360,21 +354,21 @@ private struct SearchHUDView: View {
         VStack(spacing: 12) {
             Image(systemName: message.success ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .font(.system(size: 44, weight: .regular))
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.hudText)
             Text(message.text)
                 .font(.system(size: 15, weight: .medium))
-                .foregroundColor(.white)
+                .foregroundColor(AppColor.hudText)
                 .multilineTextAlignment(.center)
         }
         .padding(.vertical, 24)
         .padding(.horizontal, 32)
-        .background(Color.black.opacity(0.86))
+        .background(AppColor.hudBg)
         .cornerRadius(20)
         .overlay(
             RoundedRectangle(cornerRadius: 20)
-                .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+                .stroke(AppColor.hudStroke, lineWidth: 0.5)
         )
-        .shadow(color: Color.black.opacity(0.45), radius: 18, y: 8)
+        .shadow(color: AppColor.hudShadow, radius: 18, y: 8)
         .padding(.horizontal, 30)
     }
 }

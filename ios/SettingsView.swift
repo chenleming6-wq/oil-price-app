@@ -3,11 +3,12 @@ import SwiftUI
 /// 设置页：版本与数据源说明
 struct SettingsView: View {
     @AppStorage("defaultRegionName") private var defaultRegionName = "湖南"
+    @ObservedObject private var theme = ThemeManager.shared
 
     var body: some View {
         CompatNavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                AppColor.bg.ignoresSafeArea()
 
                 ScrollView {
                     VStack(spacing: 12) {
@@ -34,7 +35,9 @@ struct SettingsView: View {
                             Divider().background(AppColor.line)
                             settingRow(icon: "magnifyingglass", title: "全国油价搜索", value: "支持省份、城市搜索全国 31 个地区油价")
                             Divider().background(AppColor.line)
-                            settingRow(icon: "arrow.clockwise", title: "刷新方式", value: "每次打开、下拉或点击刷新都获取最新数据")
+                            settingRow(icon: "arrow.clockwise", title: "刷新方式", value: "每次打开或下拉刷新都获取最新数据")
+                            Divider().background(AppColor.line)
+                            settingRow(icon: "sun.max.fill", title: "外观模式", value: theme.isLight ? "明亮模式（简约白色主题）" : "深色模式 · 点右上角太阳图标切换明亮模式")
                             Divider().background(AppColor.line)
                             settingRow(icon: "location.circle", title: "附近油站", value: "系统地图检索附近加油站，导航优先使用高德地图")
                         }
@@ -62,6 +65,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 14))
+                    .foregroundColor(AppColor.text)
                 Text(value)
                     .font(.system(size: 12))
                     .foregroundColor(AppColor.sub)

@@ -1224,23 +1224,41 @@
   }
 
   let nearbyRefreshing=false;
+  let nearbyToken=0;
   function loadNearby(lat,lng,onDone){
     stationCoords={lat:lat,lng:lng};
     stationLoading=true;
     renderStations();
     const radius=RADII[radiusIdx];
-    fetchNearbyStations(lat,lng,radius).then(list=>{
+    const token=++nearbyToken;
+    let settled=false, shownPartial=false;
+    const noteFor=n=>"数据来源：OpenStreetMap · 附近 "+radius+" 公里 · 共 "+n+" 个油站";
+    const done=(list,note,ok)=>{
+      if(token!==nearbyToken || settled) return;
+      settled=true;
+      stationLoading=false;
       stationList=list;
-      stationNote="数据来源：OpenStreetMap · 附近 "+radius+" 公里 · 共 "+list.length+" 个油站";
-      stationLoading=false;
+      stationNote=note;
       renderStations();
-      if(onDone) onDone(true);
+      if(onDone) onDone(ok);
+    };
+    fetchNearbyStations(lat,lng,radius,partial=>{
+      // Photon 先返回时立即展示；较慢的 Overpass 镜像到达后再合并刷新
+      if(token!==nearbyToken) return;
+      shownPartial=true;
+      stationLoading=false;
+      stationList=partial;
+      stationNote=noteFor(partial.length);
+      renderStations();
+    }).then(list=>{
+      done(list, list.length ? noteFor(list.length) : ("附近 "+radius+" 公里内没有检索到油站，可点击左上角切换更大范围"), list.length>0);
     }).catch(()=>{
-      stationLoading=false;
-      stationList=STATIONS.slice();
-      stationNote="未获取到附近实时油站（Overpass 暂不可用），已显示示例油站";
-      renderStations();
-      if(onDone) onDone(false);
+      if(token!==nearbyToken || settled) return;
+      if(shownPartial){
+        done(stationList, stationNote, true);
+      }else{
+        done(STATIONS.slice(), "未获取到附近实时油站（数据源暂不可用），已显示示例油站", false);
+      }
     });
   }
   function refreshNearby(silent){
@@ -1576,19 +1594,49 @@
   }
   function fmtDistance(m){ return m>=1000 ? (m/1000).toFixed(1)+"km" : Math.round(m)+"m"; }
 
-  // OpenStreetMap Overpass：查询当前位置附近的加油站（免密钥，失败自动回退示例油站）
-  async function fetchNearbyStations(lat,lng,radiusKm){
-    const query='[out:json][timeout:12];nwr["amenity"="fuel"](around:'+Math.round(radiusKm*1000)+','+lat.toFixed(5)+','+lng.toFixed(5)+');out center 40;';
+  // 附近加油站：OpenStreetMap 数据。Photon 关键词检索（快）与 Overpass 镜像（全）两路并行、合并去重、先到先显示；
+  // 全部失败时由 loadNearby 回退示例油站
+  function normalizeStationName(s){ return String(s||"").replace(/\s+/g,"").replace(/\(.*?\)|（.*?）/g,""); }
+
+  function photonStations(lat,lng,radiusKm,keyword){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),9000);
+    const dLat=radiusKm/111.32, dLon=radiusKm/(111.32*Math.max(0.2,Math.cos(lat*Math.PI/180)));
+    const bbox=(lng-dLon).toFixed(5)+","+(lat-dLat).toFixed(5)+","+(lng+dLon).toFixed(5)+","+(lat+dLat).toFixed(5);
+    const url="https://photon.komoot.io/api/?q="+encodeURIComponent(keyword)+"&lat="+lat.toFixed(5)+"&lon="+lng.toFixed(5)+"&limit=50&osm_tag=amenity%3Afuel&lang=default&bbox="+bbox;
+    return fetch(url,{signal:controller.signal}).then(res=>{
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      return res.json();
+    }).then(data=>{
+      return (data.features||[]).map(f=>{
+        const c=f.geometry&&f.geometry.coordinates;
+        if(!c||c.length<2) return null;
+        const p=f.properties||{};
+        const cLon=c[0], cLat=c[1];
+        const dist=haversine(lat,lng,cLat,cLon);
+        if(dist>radiusKm*1000) return null;
+        const name=p.name||"加油站";
+        const addr=[p.city,p.district||p.county,p.street,p.housenumber].filter(Boolean).join("")||"暂无地址信息";
+        return {name:name,addr:addr,phone:(p.phone||""),dist:fmtDistance(dist),lat:cLat,lng:cLon,_d:dist,
+                _id:(p.osm_type||"")+(p.osm_id||"")||(normalizeStationName(name)+"|"+cLat.toFixed(3)+","+cLon.toFixed(3))};
+      }).filter(Boolean);
+    }).finally(()=>clearTimeout(timer));
+  }
+
+  function overpassStations(lat,lng,radiusKm){
+    const query='[out:json][timeout:15];nwr["amenity"="fuel"](around:'+Math.round(radiusKm*1000)+','+lat.toFixed(5)+','+lng.toFixed(5)+');out center 60;';
     const dataPart='?data='+encodeURIComponent(query);
-    const bases=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
-    let lastErr=null;
-    for(let bi=0;bi<bases.length;bi++){
+    const bases=["https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass-api.de/api/interpreter"];
+    let bi=0;
+    const tryNext=err=>{
+      if(bi>=bases.length) throw (err||new Error("Overpass 不可用"));
+      const base=bases[bi++];
       const controller=new AbortController();
-      const timer=setTimeout(()=>controller.abort(),12000);
-      try{
-        const res=await fetch(bases[bi]+dataPart,{signal:controller.signal});
+      const timer=setTimeout(()=>controller.abort(),15000);
+      return fetch(base+dataPart,{signal:controller.signal}).then(res=>{
         if(!res.ok) throw new Error("HTTP "+res.status);
-        const data=await res.json();
+        return res.json();
+      }).then(data=>{
         const out=[];
         (data.elements||[]).forEach(el=>{
           const cLat=typeof el.lat==="number"?el.lat:(el.center&&el.center.lat);
@@ -1599,13 +1647,49 @@
           const addr=t["addr:full"]||[t["addr:province"],t["addr:city"],t["addr:district"],t["addr:street"],t["addr:housenumber"]].filter(Boolean).join("")||"暂无地址信息";
           const phone=t.phone||t["contact:phone"]||"";
           const dist=haversine(lat,lng,cLat,cLon);
-          out.push({name:name,addr:addr,phone:phone,dist:fmtDistance(dist),lat:cLat,lng:cLon,_d:dist});
+          if(dist>radiusKm*1000) return;
+          const typeCode=el.type==="node"?"N":el.type==="way"?"W":el.type==="relation"?"R":(el.type||"");
+          out.push({name:name,addr:addr,phone:phone,dist:fmtDistance(dist),lat:cLat,lng:cLon,_d:dist,_id:typeCode+(el.id||"")});
         });
         out.sort((a,b)=>a._d-b._d);
-        if(out.length) return out.slice(0,30);
-      }catch(err){ lastErr=err; }
-      finally{ clearTimeout(timer); }
-    }
+        return out;
+      }).catch(tryNext).finally(()=>clearTimeout(timer));
+    };
+    return Promise.resolve().then(()=>tryNext(null));
+  }
+
+  async function fetchNearbyStations(lat,lng,radiusKm,onPartial){
+    const keywords=["加油站","中国石化","中国石油","中海油","壳牌","石化","能源"];
+    let photonOk=false, overpassOk=false, lastErr=null;
+    const seen={}, merged=[];
+    const keyOf=s=>s._id||(normalizeStationName(s.name)+"|"+s.lat.toFixed(3)+","+s.lng.toFixed(3));
+    const merge=list=>{
+      let added=0;
+      (list||[]).forEach(s=>{ const k=keyOf(s); if(seen[k]) return; seen[k]=1; merged.push(s); added++; });
+      if(added){
+        merged.sort((a,b)=>a._d-b._d);
+        if(onPartial && merged.length){ try{ onPartial(merged.slice(0,30)); }catch(e){} }
+      }
+      return added;
+    };
+    let pRes=null, oRes=null;
+    const pP=(async()=>{
+      const groups=await Promise.all(keywords.map(k=>photonStations(lat,lng,radiusKm,k).then(l=>{photonOk=true;return l;}).catch(e=>{lastErr=e;return [];})));
+      pRes=[].concat.apply([],groups);
+      return pRes;
+    })();
+    const oP=overpassStations(lat,lng,radiusKm).then(l=>{overpassOk=true;oRes=l;return l;}).catch(e=>{lastErr=lastErr||e;oRes=[];return [];});
+    const first=await Promise.race([pP.then(l=>({src:"p",list:l})), oP.then(l=>({src:"o",list:l}))]);
+    merge(first.list);
+    // 另一个数据源最多再等 10 秒，到达后合并更新
+    await Promise.race([first.src==="p" ? oP : pP, new Promise(r=>setTimeout(r,10000))]);
+    if(pRes) merge(pRes);
+    if(oRes) merge(oRes);
+    // 迟到的数据源仍可在后台补充结果
+    pP.then(l=>{ if(l&&l.length) merge(l); });
+    oP.then(l=>{ if(l&&l.length) merge(l); });
+    if(merged.length) return merged.slice(0,30);
+    if(photonOk || overpassOk) return [];
     throw lastErr || new Error("附近没有检索到油站");
   }
 
@@ -1633,7 +1717,8 @@
     const q=stationQuery.trim().toLowerCase();
     const items=stationList.filter(s=>!q||s.name.toLowerCase().indexOf(q)>=0||s.addr.toLowerCase().indexOf(q)>=0);
     if(!items.length){
-      list.innerHTML='<div class="card info-card"><div class="info-head">没有找到匹配的油站</div></div>';
+      const txt=stationList.length ? "没有找到匹配的油站" : (stationNote||"附近没有检索到油站");
+      list.innerHTML='<div class="card info-card"><div class="info-head">'+escapeHtml(txt)+'</div></div>';
       return;
     }
     const note=stationNote?'<div style="text-align:center;font-size:10px;color:var(--sub);margin:10px 0 0">'+escapeHtml(stationNote)+'</div>':"";

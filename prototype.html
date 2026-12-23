@@ -397,11 +397,11 @@
 
   /* ===== 明亮模式：以简约的白色为主 ===== */
   html[data-theme="light"]{
-    --bg:#f4f4f6;
+    --bg:#ffffff;
     --card:#ffffff;
-    --card-2:#f2f2f7;
-    --line:#e5e5ea;
-    --text:#111113;
+    --card-2:#f5f5f7;
+    --line:#ececf0;
+    --text:#000000;
     --sub:#6e6e73;
     --body:#3a3a3c;
     --orange:#e06a00;
@@ -417,38 +417,31 @@
     --chart-down:#15803d;
     --dot-ring:#ffffff;
   }
-  html[data-theme="light"] body{
-    background:radial-gradient(circle at 50% 0%,#ffffff 0%,#ededf1 55%,#e2e2e8 100%);
-  }
+  html[data-theme="light"] body{background:#ffffff}
   html[data-theme="light"] .preview-label{color:#6e6e73}
   html[data-theme="light"] .hint{color:#6e6e73}
   html[data-theme="light"] .device{
     background:var(--bg);
-    border-color:#d8d8de;
-    box-shadow:0 30px 80px rgba(0,0,0,.16),inset 0 0 0 2px #fff;
+    border-color:#e2e2e7;
+    box-shadow:0 18px 50px rgba(0,0,0,.10),inset 0 0 0 2px #fff;
   }
   html[data-theme="light"] .signal i,
-  html[data-theme="light"] .battery span{background:#111113}
+  html[data-theme="light"] .battery span{background:#000}
   html[data-theme="light"] .battery{border-color:rgba(17,17,19,.75)}
   html[data-theme="light"] .battery:after{background:rgba(17,17,19,.6)}
-  html[data-theme="light"] .home-indicator{background:#111113}
-  html[data-theme="light"] .nav{background:rgba(255,255,255,.88);border-bottom-color:rgba(0,0,0,.06)}
-  html[data-theme="light"] .tabbar{background:rgba(255,255,255,.95);box-shadow:0 -1px 0 rgba(0,0,0,.04)}
+  html[data-theme="light"] .home-indicator{background:#000}
+  html[data-theme="light"] .nav{background:rgba(255,255,255,.95);border-bottom-color:var(--line)}
+  html[data-theme="light"] .tabbar{background:#ffffff}
   html[data-theme="light"] .tabbar button.active{color:var(--orange)}
-  html[data-theme="light"] .sheet{background:#ffffff;box-shadow:0 -10px 40px rgba(0,0,0,.12)}
-  html[data-theme="light"] .sheet-grab{background:#c7c7cc}
+  html[data-theme="light"] .sheet-grab{background:#d1d1d6}
   html[data-theme="light"] .region-search{background:#f2f2f7}
-  html[data-theme="light"] .menu{background:#ffffff;border:1px solid #e5e5ea;box-shadow:0 12px 34px rgba(0,0,0,.16)}
   html[data-theme="light"] .menu button{color:#111113}
   html[data-theme="light"] .menu button:hover{background:#f2f2f7}
-  html[data-theme="light"] .toast{background:rgba(255,255,255,.98);color:#111113;border:1px solid #e5e5ea;box-shadow:0 8px 26px rgba(0,0,0,.14)}
   html[data-theme="light"] .backdrop{background:rgba(0,0,0,.32)}
   html[data-theme="light"] .modal-mask{background:rgba(0,0,0,.32)}
-  html[data-theme="light"] .modal{background:#ffffff;border-color:#e5e5ea;box-shadow:0 20px 50px rgba(0,0,0,.18)}
-  html[data-theme="light"] .hud{background:rgba(255,255,255,.96);border-color:rgba(0,0,0,.06);box-shadow:0 12px 40px rgba(0,0,0,.18)}
-  html[data-theme="light"] .hud .ic{background:#111113;color:#fff}
-  html[data-theme="light"] .hud .txt{color:#111113}
-  html[data-theme="light"] .switcher{background:#ffffff;border:1px solid #e5e5ea}
+  html[data-theme="light"] .hud .ic{background:#000;color:#fff}
+  html[data-theme="light"] .hud .txt{color:#000}
+  html[data-theme="light"] .switcher{background:#ffffff;border:1px solid var(--line)}
   html[data-theme="light"] .switcher button{color:#6e6e73}
   html[data-theme="light"] .badge,
   html[data-theme="light"] .round-badge,
@@ -463,22 +456,55 @@
   html[data-theme="light"] .nat-chg.flat{color:#6e6e73;background:rgba(110,110,115,.12)}
   html[data-theme="light"] .chip{color:#d92d20;background:rgba(217,45,32,.10)}
   html[data-theme="light"] .chip.down{color:#15803d;background:rgba(21,128,61,.10)}
-  html[data-theme="light"] .chart-tip{background:#f2f2f7}
-  html[data-theme="light"] .fcard{border-color:rgba(0,0,0,.06)}
+  html[data-theme="light"] .chart-tip{background:#f5f5f7}
   html[data-theme="light"] .ftag{background:#f2f2f7;color:#6e6e73}
-  html[data-theme="light"] .ton-chip{background:#f4f4f7}
-  html[data-theme="light"] .fdiv{background:#e5e5ea}
+  html[data-theme="light"] .ton-chip{background:#f5f5f7}
+  html[data-theme="light"] .fdiv{background:var(--line)}
   html[data-theme="light"] .fprogress{background:rgba(0,0,0,.08)}
-  html[data-theme="light"] .fpred{background:#f4f4f7}
-  html[data-theme="light"] .ton-flat{background:#f4f4f7}
+  html[data-theme="light"] .fpred{background:#f5f5f7}
+  html[data-theme="light"] .ton-flat{background:#f5f5f7}
   html[data-theme="light"] .tb{background:linear-gradient(180deg,#15803d 0%,rgba(21,128,61,.28) 100%)}
   html[data-theme="light"] .st-call{background:#f2f2f7}
   html[data-theme="light"] .spin-dark{border-color:rgba(0,0,0,.12)}
-  html[data-theme="light"] .hero{box-shadow:0 14px 34px rgba(224,106,0,.24),inset 0 1px 0 rgba(255,255,255,.35)}
+  html[data-theme="light"] .hero{background:#ff8a00;box-shadow:none;color:#14100a}
+  html[data-theme="light"] .hero:before,
+  html[data-theme="light"] .hero:after{display:none}
+  html[data-theme="light"] .hero-top,
+  html[data-theme="light"] .main-price .label,
+  html[data-theme="light"] .main-price .unit,
+  html[data-theme="light"] .mini .k,
+  html[data-theme="light"] .locate-hint,
+  html[data-theme="light"] .refresh-status.success,
+  html[data-theme="light"] .refresh-status.error{color:rgba(20,16,10,.82)}
+  html[data-theme="light"] .region-pill{color:#14100a}
+  html[data-theme="light"] .main-price .value{color:#14100a}
+  html[data-theme="light"] .mini{background:rgba(255,255,255,.26)}
+  html[data-theme="light"] .mini .v{color:#14100a}
+  html[data-theme="light"] .locate-btn{background:rgba(20,16,10,.14);color:#14100a}
+  html[data-theme="light"] .locate-btn .lspin{border-color:rgba(20,16,10,.3);border-top-color:#14100a}
+  html[data-theme="light"] .refresh-status .spin{border-color:rgba(20,16,10,.3);border-top-color:#14100a}
+  html[data-theme="light"] .next-row{border-top-color:rgba(20,16,10,.2);color:#14100a}
+  html[data-theme="light"] .forecast-text{color:rgba(20,16,10,.9)}
   html[data-theme="light"] .card,
   html[data-theme="light"] .fcard,
   html[data-theme="light"] .round,
-  html[data-theme="light"] .station{box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  html[data-theme="light"] .station,
+  html[data-theme="light"] .periods,
+  html[data-theme="light"] .nat-card,
+  html[data-theme="light"] .nat-empty,
+  html[data-theme="light"] .nat-loading,
+  html[data-theme="light"] .nat-offline{border:1px solid var(--line);box-shadow:none}
+  html[data-theme="light"] .fcard{border-color:var(--line)}
+  html[data-theme="light"] .search-wrap,
+  html[data-theme="light"] .near-search{background:#f2f2f7;border:1px solid transparent}
+  html[data-theme="light"] .nat-filter{background:#f2f2f7}
+  html[data-theme="light"] .nat-filter.active{background:var(--orange);color:#fff}
+  html[data-theme="light"] .nat-cell{background:#f5f5f7}
+  html[data-theme="light"] .sheet{background:#ffffff;border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.08)}
+  html[data-theme="light"] .hud{background:#ffffff;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+  html[data-theme="light"] .menu{background:#ffffff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.10)}
+  html[data-theme="light"] .toast{background:#ffffff;color:#000;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.10)}
+  html[data-theme="light"] .modal{background:#ffffff;border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.14)}
 </style>
 </head>
 <body>
@@ -1368,7 +1394,7 @@
       el.setAttribute("aria-label", lightMode ? "切换到深色模式" : "切换到明亮模式");
     });
     const sv=$("#themeSettingValue");
-    if(sv) sv.textContent = lightMode ? "明亮模式（简约白色主题）" : "深色模式 · 点右上角太阳图标切换明亮模式";
+    if(sv) sv.textContent = lightMode ? "明亮模式 · 纯白底黑字，iOS 扁平风格" : "深色模式 · 点右上角太阳图标切换明亮模式";
     if(typeof renderChart === "function"){ try{ renderChart(); }catch(e){} }
   }
 

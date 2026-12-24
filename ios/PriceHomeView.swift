@@ -239,13 +239,18 @@ struct PriceHomeView: View {
             refreshTime = formatter.string(from: Date())
             // 调价窗口与剩余天数按当前日期实时计算，刷新时同步更新
             let schedule = AdjustCalendar.current()
+            var newLastChanges = [region.lastChange("92"), region.lastChange("95"), region.lastChange("98"), region.lastChange("0")]
+            for (index, value) in [quote.change92, quote.change95, quote.change98, quote.change0].enumerated() {
+                if let value = value { newLastChanges[index] = value }
+            }
             region = RegionPrices(
                 name: region.name,
                 prices: newPrices,
                 updateDate: "实时获取 " + refreshTime,
                 nextAdjust: schedule.nextAdjust,
                 remainDays: schedule.remainDays,
-                history: newHistory
+                history: newHistory,
+                lastChanges: newLastChanges
             )
             refreshStatus = .success
 
@@ -383,6 +388,16 @@ private struct HeroCard: View {
         AdjustCalendar.current(from: now)
     }
 
+    /// 92 号汽油相对上次实际调价的涨跌文案，如「相对上次调整: -0.35 元」「相对上次调整: +0.35 元」
+    private var lastAdjustLabel: String {
+        let delta = region.lastChange("92")
+        if abs(delta) < 0.005 {
+            return "相对上次调整: 0.00 元"
+        }
+        let sign = delta > 0 ? "+" : "-"
+        return "相对上次调整: \(sign)\(String(format: "%.2f", abs(delta))) 元"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
@@ -459,12 +474,20 @@ private struct HeroCard: View {
                     .font(.system(size: 13))
                     .foregroundColor(AppColor.onHero.opacity(0.82))
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text("¥").font(.system(size: 24, weight: .semibold))
+                    Text("¥").font(.system(size: 24, weight: .semibold)).lineLimit(1)
                     Text(region.price("92").priceText)
                         .font(.system(size: 46, weight: .bold))
+                        .lineLimit(1)
                     Text("元/升")
                         .font(.system(size: 13))
                         .foregroundColor(AppColor.onHero.opacity(0.82))
+                        .lineLimit(1)
+                    Text(lastAdjustLabel)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(AppColor.onHero.opacity(0.88))
+                        .padding(.leading, 8)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 .foregroundColor(AppColor.onHero)
             }

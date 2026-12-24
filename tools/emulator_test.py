@@ -198,13 +198,11 @@ def connect_cdp(max_wait=45):
 
 SNAP_JS = r"""(function(){
   var r={url:location.href, theme:document.documentElement.getAttribute('data-theme'), cls:document.documentElement.className, hasBridge:typeof AndroidBridge!=='undefined'};
-  try{r.screen=currentScreen}catch(e){}
-  try{r.stationCount=stationList?stationList.length:0}catch(e){}
-  try{r.stationNote=stationNote}catch(e){}
-  try{r.stationCoords=stationCoords}catch(e){}
-  try{r.stationLoading=stationLoading}catch(e){}
-  try{r.prov=prov}catch(e){}
-  try{r.natCount=document.querySelectorAll('.nat-card').length}catch(e){}
+  var sc=document.querySelector('.screen.active'); r.screen=sc?sc.id:'';
+  r.stationCount=document.querySelectorAll('#stationList .station').length;
+  r.detailVisible=!!(document.getElementById('detailView') && document.getElementById('detailView').style.display!=='none');
+  r.historyVisible=!!(document.getElementById('historyView') && document.getElementById('historyView').style.display==='block');
+  r.natCount=document.querySelectorAll('.nat-card').length;
   r.bodyText=document.body?document.body.innerText.replace(/\s+/g,' ').slice(0,420):'';
   return JSON.stringify(r);
 })()"""

@@ -1632,6 +1632,7 @@
         const name=p.name||"加油站";
         const addr=[p.city,p.district||p.county,p.street,p.housenumber].filter(Boolean).join("")||"暂无地址信息";
         return {name:name,addr:addr,phone:(p.phone||""),dist:fmtDistance(dist),lat:cLat,lng:cLon,_d:dist,
+                _named:!!p.name, _hasAddr:addr!=="暂无地址信息",
                 _id:(p.osm_type||"")+(p.osm_id||"")||(normalizeStationName(name)+"|"+cLat.toFixed(3)+","+cLon.toFixed(3))};
       }).filter(Boolean);
     }).finally(()=>clearTimeout(timer));
@@ -1663,7 +1664,9 @@
           const dist=haversine(lat,lng,cLat,cLon);
           if(dist>radiusKm*1000) return;
           const typeCode=el.type==="node"?"N":el.type==="way"?"W":el.type==="relation"?"R":(el.type||"");
-          out.push({name:name,addr:addr,phone:phone,dist:fmtDistance(dist),lat:cLat,lng:cLon,_d:dist,_id:typeCode+(el.id||"")});
+          out.push({name:name,addr:addr,phone:phone,dist:fmtDistance(dist),lat:cLat,lng:cLon,_d:dist,
+                    _named:!!(t.name||t.brand||t.operator), _hasAddr:addr!=="暂无地址信息",
+                    _id:typeCode+(el.id||"")});
         });
         out.sort((a,b)=>a._d-b._d);
         return out;
@@ -1679,10 +1682,31 @@
     const keyOf=s=>s._id||(normalizeStationName(s.name)+"|"+s.lat.toFixed(3)+","+s.lng.toFixed(3));
     const merge=list=>{
       let added=0;
-      (list||[]).forEach(s=>{ const k=keyOf(s); if(seen[k]) return; seen[k]=1; merged.push(s); added++; });
+      (list||[]).forEach(s=>{
+        const k=keyOf(s); if(seen[k]) return; seen[k]=1;
+        if(s._named===undefined) s._named=!!(s.name && s.name!=="加油站");
+        if(s._hasAddr===undefined) s._hasAddr=!!(s.addr && s.addr!=="暂无地址信息");
+        const ns=normalizeStationName(s.name);
+        let dup=null;
+        for(let i=0;i<merged.length;i++){
+          const m=merged[i];
+          const d=haversine(s.lat,s.lng,m.lat,m.lng);
+          const nm=normalizeStationName(m.name);
+          if(d<120 || (ns!=="加油站" && ns===nm && d<400)){ dup=m; break; }
+        }
+        if(dup){
+          if(dup.name==="加油站" && s.name!=="加油站") dup.name=s.name;
+          if((!dup.addr || dup.addr==="暂无地址信息") && s.addr && s.addr!=="暂无地址信息"){ dup.addr=s.addr; dup._hasAddr=true; }
+          if(!dup.phone && s.phone) dup.phone=s.phone;
+          return;
+        }
+        merged.push(s); added++;
+      });
       if(added){
-        merged.sort((a,b)=>a._d-b._d);
-        if(onPartial && merged.length){ try{ onPartial(merged.slice(0,30)); }catch(e){} }
+        merged.sort((a,b)=>(a._d+(a._named?0:1500)+(a._hasAddr?0:400))-(b._d+(b._named?0:1500)+(b._hasAddr?0:400)));
+        const good=merged.filter(s=>s._named || s._hasAddr);
+        const show=(good.length>=3?good:merged).slice(0,30);
+        if(onPartial && show.length){ try{ onPartial(show); }catch(e){} }
       }
       return added;
     };
@@ -1702,7 +1726,9 @@
     // 迟到的数据源仍可在后台补充结果
     pP.then(l=>{ if(l&&l.length) merge(l); });
     oP.then(l=>{ if(l&&l.length) merge(l); });
-    if(merged.length) return merged.slice(0,30);
+    const good=merged.filter(s=>s._named || s._hasAddr);
+    const finalList=(good.length>=3?good:merged).slice(0,30);
+    if(finalList.length) return finalList;
     if(photonOk || overpassOk) return [];
     throw lastErr || new Error("附近没有检索到油站");
   }
@@ -1710,7 +1736,7 @@
   function stationsHtml(items){
     return items.map(s=>`<div class="station">
       <div class="station-head">
-        <div><div class="station-name">${escapeHtml(s.name)}</div><div class="station-sub">加油站</div></div>
+        <div><div class="station-name">${escapeHtml(s.name)}</div><div class="station-sub">${s.name==="加油站"?"周边油站":"加油站"}</div></div>
         <div class="station-dist"><b>${escapeHtml(s.dist)}</b><span>距离</span></div>
       </div>
       <div class="station-addr"><span>ⓘ</span><span>${escapeHtml(s.addr)}</span></div>
@@ -2294,6 +2320,10 @@
     }
     if(modal && modal.classList.contains("show")){ modal.classList.remove("show"); return true; }
     if($$(".menu.show").length){ hideMenus(); return true; }
+    if(currentScreen==="price"){
+      var hv=$("#historyView");
+      if(hv && hv.style.display==="block"){ showScreen("price"); return true; }
+    }
     if(currentScreen && currentScreen!=="price"){ showScreen("price"); return true; }
     return false;
   };

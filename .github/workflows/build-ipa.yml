@@ -8,6 +8,11 @@ on:
         required: false
         default: "macos-15-intel"
         type: string
+      version:
+        description: "Marketing version (CFBundleShortVersionString)"
+        required: false
+        default: "1.2.0"
+        type: string
 
 env:
   APP_NAME: OilPriceApp
@@ -36,6 +41,8 @@ jobs:
             -configuration Release \
             -destination "generic/platform=iOS" \
             -derivedDataPath DerivedData \
+            MARKETING_VERSION="${{ inputs.version || '1.2.0' }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             CODE_SIGNING_ALLOWED=NO \
             build
 

@@ -16,11 +16,34 @@ struct RegionPrices: Identifiable {
     let remainDays: Int
     /// 2026 年历次调价真实数据，每项顺序：[92, 95, 98, 0号柴油]
     let history: [[Double]]
+    /// 最近一次实际调价（非搁浅）的涨跌额，顺序：[92, 95, 98, 0号柴油]；为空时取内置非搁浅快照
+    var lastChanges: [Double] = []
 
     var id: String { name }
 
     func price(_ key: String) -> Double {
         prices.first(where: { $0.key == key })?.price ?? 0
+    }
+
+    /// 最近一次实际调价相对前一次的涨跌额（元/升，正为上调、负为下调）
+    func lastChange(_ key: String) -> Double {
+        if lastChanges.count == 4 {
+            switch key {
+            case "92": return lastChanges[0]
+            case "95": return lastChanges[1]
+            case "98": return lastChanges[2]
+            default: return lastChanges[3]
+            }
+        }
+        if let row = NationalSnapshot.rows.first(where: { $0.region == name }) {
+            switch key {
+            case "92": return row.change92
+            case "95": return row.change95
+            case "98": return row.change98
+            default: return row.change0
+            }
+        }
+        return 0
     }
 }
 

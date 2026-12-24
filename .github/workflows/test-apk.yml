@@ -1,0 +1,73 @@
+name: Test Android APK on Emulator
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_run_id:
+        description: 'Build workflow run id to download APK from (empty = build from source)'
+        required: false
+        default: '51246348620'
+      api_level:
+        description: 'Android API level for emulator'
+        required: false
+        default: '30'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download APK from build run
+        if: ${{ github.event.inputs.apk_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.inputs.apk_run_id }}
+        run: |
+          set -euo pipefail
+          ART_ID=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RUN_ID/artifacts" | jq -r '[.artifacts[] | select(.name=="OilPriceApp-android-apk")][0].id')
+          echo "artifact id: $ART_ID"
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/$ART_ID/zip" -o apk.zip
+          mkdir -p apk_out && unzip -o apk.zip -d apk_out
+          cp "$(find apk_out -name '*.apk' | head -1)" app-under-test.apk
+          ls -la app-under-test.apk
+
+      - name: Build APK from source
+        if: ${{ github.event.inputs.apk_run_id == '' }}
+        run: |
+          set -e
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "sdk.dir=$SDK" > android/local.properties
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" >/dev/null 2>&1 || true
+          mkdir -p android/app/src/main/assets
+          cp prototype.html android/app/src/main/assets/prototype.html
+          cd android && gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../app-under-test.apk
+
+      - name: Set up JDK 17 (for runner helper tools)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run emulator tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ github.event.inputs.api_level || '30' }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          disable-animations: true
+          script: python3 tools/emulator_test.py app-under-test.apk
+
+      - name: Upload emulator test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator-test-results
+          path: test-results/
+          if-no-files-found: warn

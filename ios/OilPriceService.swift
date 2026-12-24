@@ -58,37 +58,77 @@ enum OilPriceService {
 
     // MARK: - 单省油价（带自动换源）
 
-    /// 依次尝试 QQSUU → xxapi → 金投网，任一成功即返回；全部失败时抛出带各源原因的汇总错误
+    /// 依次尝试 QQSUU → xxapi → 金投网；优先采用「不早于本轮调价生效日」的新鲜数据，防止主源滞后缓存覆盖新价
     static func fetchPrice(province: String) async throws -> OilPriceQuote {
         var failures: [String] = []
         let short = ProvinceDirectory.shortName(province)
+        let minFreshDate = AdjustCalendar.latestEffectiveDateString()
+        var bestStale: (quote: OilPriceQuote, date: String)? = nil
 
+        func isFresh(_ dateStr: String) -> Bool {
+            return dateStr.isEmpty || dateStr >= minFreshDate
+        }
+
+        func considerStale(_ q: OilPriceQuote, dateStr: String) {
+            if bestStale == nil || dateStr > bestStale!.date {
+                bestStale = (q, dateStr)
+            }
+        }
+
+        // 1. QQSUU 单省主源（快，但调价落地后可能滞后数小时）
         do {
-            return try await fetchQQSUU(province: province)
+            let q = try await fetchQQSUU(province: province)
+            var qDate = q.date ?? ""
+            if qDate.isEmpty, let time = q.time, time.count >= 10 {
+                qDate = String(time.prefix(10))
+            }
+            if isFresh(qDate) {
+                return q
+            }
+            failures.append("QQSUU 数据日期 \(qDate) 早于本轮生效日 \(minFreshDate)，已跳过旧缓存")
+            considerStale(q, dateStr: qDate)
         } catch {
             failures.append("QQSUU " + describe(error))
         }
 
+        // 2. xxapi 全国油价接口（含日期与涨跌额）
         do {
             let rows = try await fetchXXAPI()
             if let row = rows.first(where: { $0.region == short }) {
-                return quote(from: row, source: "xxapi 全国油价接口")
+                let q = quote(from: row, source: "xxapi 全国油价接口")
+                if isFresh(row.date) {
+                    return q
+                }
+                failures.append("xxapi 数据日期 \(row.date) 早于本轮生效日 \(minFreshDate)")
+                considerStale(q, dateStr: row.date)
+            } else {
+                failures.append("xxapi 未找到\(short)数据")
             }
-            failures.append("xxapi 未找到\(short)数据")
         } catch {
             failures.append("xxapi " + describe(error))
         }
 
+        // 3. 金投网数据中心（历史最新日期）
         do {
             let rows = try await fetchCngold()
             if let row = rows.first(where: { $0.region == short }) {
-                return quote(from: row, source: "金投网数据中心")
+                let q = quote(from: row, source: "金投网数据中心")
+                if isFresh(row.date) {
+                    return q
+                }
+                failures.append("金投网 数据日期 \(row.date) 早于本轮生效日 \(minFreshDate)")
+                considerStale(q, dateStr: row.date)
+            } else {
+                failures.append("金投网 未找到\(short)数据")
             }
-            failures.append("金投网 未找到\(short)数据")
         } catch {
             failures.append("金投网 " + describe(error))
         }
 
+        // 所有源都没达到本轮生效日、但有可用价格时，退而求其次返回日期最新的一份（界面会显示对应数据日期）
+        if let stale = bestStale {
+            return stale.quote
+        }
         throw OilPriceError.allSourcesFailed(failures)
     }
 

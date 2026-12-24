@@ -130,14 +130,13 @@ struct PriceHomeView: View {
                             .frame(width: 30, height: 30)
                             .overlay(Circle().stroke(AppColor.orange, lineWidth: 1.5))
                     }
+                    .sheet(isPresented: $showVersion) {
+                        CompatNavigationStack {
+                            VersionLogView(showCloseButton: true)
+                        }
+                        .compatLargeSheet()
+                    }
                 }
-            }
-            .alert(isPresented: $showVersion) {
-                Alert(
-                    title: Text("油价查询 · 版本 1.0"),
-                    message: Text("由陈乐明设计开发，仅供自用"),
-                    dismissButton: .default(Text("知道了"))
-                )
             }
             .sheet(isPresented: $showRegionSheet) {
                 RegionSheet(selected: region.name, defaultName: defaultRegionName) { name in

@@ -84,7 +84,8 @@ enum RegionCatalog {
             updateDate: row.date,
             nextAdjust: schedule.nextAdjust,
             remainDays: schedule.remainDays,
-            history: history
+            history: history,
+            lastChanges: changes
         )
     }
 }

@@ -10,6 +10,11 @@ struct OilPriceQuote {
     let date: String?
     let time: String?
     let source: String
+    /// 最近一次实际调价涨跌额（仅全国接口源提供；QQSUU 为 nil 时沿用原值）
+    var change92: Double? = nil
+    var change95: Double? = nil
+    var change98: Double? = nil
+    var change0: Double? = nil
 }
 
 /// 全国油价面板数据
@@ -274,7 +279,9 @@ enum OilPriceService {
             p98: positive(row.p98), p0: positive(row.p0),
             date: row.date.isEmpty ? nil : row.date,
             time: nil,
-            source: source
+            source: source,
+            change92: row.change92, change95: row.change95,
+            change98: row.change98, change0: row.change0
         )
     }
 

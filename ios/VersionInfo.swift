@@ -109,14 +109,6 @@ struct VersionLogView: View {
         .navigationTitle("更新日志")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if showCloseButton {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("关闭") {
-                        presentationMode.wrappedValue.dismiss()
-                    }
-                    .foregroundColor(AppColor.orange)
-                }
-            }
             ToolbarItem(placement: .navigationBarTrailing) {
                 ThemeToggleButton()
             }
@@ -144,6 +136,17 @@ struct VersionLogView: View {
                     .foregroundColor(AppColor.sub)
             }
             Spacer(minLength: 0)
+            if showCloseButton {
+                Button("关闭") {
+                    presentationMode.wrappedValue.dismiss()
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(AppColor.orange)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(AppColor.chip)
+                .cornerRadius(8)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)

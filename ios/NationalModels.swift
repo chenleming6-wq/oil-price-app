@@ -133,42 +133,41 @@ enum ProvinceDirectory {
 
 // MARK: - 内置快照（所有网络接口都不可用时的兜底）
 
-/// 2026-12-11 最新价格快照，来源：金投网数据中心（31 个省级地区）
+/// 2026-12-25 最新价格快照（12月24日24时汽柴油每吨分别下调275元、270元后），来源：xxapi / 金投网交叉核对
 enum NationalSnapshot {
-    static let date = "2026-12-11"
+    static let date = "2026-12-25"
 
     static let rows: [NationalPrice] = [
-        NationalPrice(region: "北京", fullName: "北京市", date: "2026-12-11", p92: 8.02, p95: 8.54, p98: 10.04, p0: 7.74, change92: -0.35, change95: -0.37, change98: -0.37, change0: -0.37, adjustDate: "2026-11-27"),
-        NationalPrice(region: "天津", fullName: "天津市", date: "2026-12-11", p92: 8.01, p95: 8.46, p98: 9.96, p0: 7.69, change92: -0.35, change95: -0.38, change98: -0.38, change0: -0.37, adjustDate: "2026-11-27"),
-        NationalPrice(region: "河北", fullName: "河北省", date: "2026-12-11", p92: 8.01, p95: 8.46, p98: 9.28, p0: 7.69, change92: -0.35, change95: -0.38, change98: -0.38, change0: -0.37, adjustDate: "2026-11-27"),
-        NationalPrice(region: "山西", fullName: "山西省", date: "2026-12-11", p92: 7.96, p95: 8.60, p98: 9.78, p0: 7.76, change92: -0.35, change95: -0.37, change98: -0.37, change0: -0.37, adjustDate: "2026-11-27"),
-        NationalPrice(region: "内蒙古", fullName: "内蒙古自治区", date: "2026-12-11", p92: 8.02, p95: 8.52, p98: 9.31, p0: 7.54, change92: -0.35, change95: -0.38, change98: -0.41, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "辽宁", fullName: "辽宁省", date: "2026-12-11", p92: 8.08, p95: 8.64, p98: 9.47, p0: 7.58, change92: -0.36, change95: -0.38, change98: -0.42, change0: -0.37, adjustDate: "2026-11-27"),
-        NationalPrice(region: "吉林", fullName: "吉林省", date: "2026-12-11", p92: 7.98, p95: 8.61, p98: 9.38, p0: 7.60, change92: -0.35, change95: -0.38, change98: -0.41, change0: -0.37, adjustDate: "2026-11-27"),
-        NationalPrice(region: "黑龙江", fullName: "黑龙江省", date: "2026-12-11", p92: 8.05, p95: 8.59, p98: 9.74, p0: 7.53, change92: -0.35, change95: -0.38, change98: -0.43, change0: -0.35, adjustDate: "2026-11-27"),
-        NationalPrice(region: "上海", fullName: "上海市", date: "2026-12-11", p92: 7.98, p95: 8.49, p98: 10.49, p0: 7.67, change92: -0.35, change95: -0.38, change98: -0.38, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "江苏", fullName: "江苏省", date: "2026-12-11", p92: 7.99, p95: 8.49, p98: 10.56, p0: 7.65, change92: -0.35, change95: -0.38, change98: -0.38, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "浙江", fullName: "浙江省", date: "2026-12-11", p92: 7.99, p95: 8.49, p98: 9.99, p0: 7.67, change92: -0.35, change95: -0.38, change98: -0.38, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "安徽", fullName: "安徽省", date: "2026-12-11", p92: 7.97, p95: 8.52, p98: 10.02, p0: 7.73, change92: -0.34, change95: -0.37, change98: -0.37, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "福建", fullName: "福建省", date: "2026-12-11", p92: 7.98, p95: 8.52, p98: 10.02, p0: 7.68, change92: -0.35, change95: -0.37, change98: -0.37, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "江西", fullName: "江西省", date: "2026-12-11", p92: 7.98, p95: 8.56, p98: 10.06, p0: 7.74, change92: -0.35, change95: -0.38, change98: -0.38, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "山东", fullName: "山东省", date: "2026-12-11", p92: 7.98, p95: 8.56, p98: 9.56, p0: 7.60, change92: -0.35, change95: -0.38, change98: -0.38, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "河南", fullName: "河南省", date: "2026-12-11", p92: 8.02, p95: 8.57, p98: 9.22, p0: 7.67, change92: -0.36, change95: -0.38, change98: -0.38, change0: -0.37, adjustDate: "2026-11-27"),
-        NationalPrice(region: "湖北", fullName: "湖北省", date: "2026-12-11", p92: 8.03, p95: 8.59, p98: 10.39, p0: 7.68, change92: -0.35, change95: -0.38, change98: -0.18, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "湖南", fullName: "湖南省", date: "2026-12-11", p92: 7.96, p95: 8.47, p98: 9.67, p0: 7.76, change92: -0.35, change95: -0.37, change98: -0.37, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "广东", fullName: "广东省", date: "2026-12-11", p92: 8.04, p95: 8.71, p98: 10.71, p0: 7.69, change92: -0.35, change95: -0.38, change98: -0.38, change0: -0.37, adjustDate: "2026-11-27"),
-        NationalPrice(region: "广西", fullName: "广西壮族自治区", date: "2026-12-11", p92: 8.07, p95: 8.72, p98: 10.00, p0: 7.74, change92: -0.36, change95: -0.38, change98: -0.38, change0: -0.37, adjustDate: "2026-11-27"),
-        NationalPrice(region: "海南", fullName: "海南省", date: "2026-12-11", p92: 9.13, p95: 9.70, p98: 10.70, p0: 7.77, change92: -0.35, change95: -0.38, change98: -0.38, change0: -0.37, adjustDate: "2026-11-27"),
-        NationalPrice(region: "重庆", fullName: "重庆市", date: "2026-12-11", p92: 8.08, p95: 8.53, p98: 10.31, p0: 7.75, change92: -0.35, change95: -0.37, change98: -0.44, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "四川", fullName: "四川省", date: "2026-12-11", p92: 8.11, p95: 8.67, p98: 9.89, p0: 7.73, change92: -0.35, change95: -0.37, change98: -0.43, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "贵州", fullName: "贵州省", date: "2026-12-11", p92: 8.15, p95: 8.61, p98: 9.61, p0: 7.79, change92: -0.35, change95: -0.37, change98: -0.37, change0: -0.37, adjustDate: "2026-11-27"),
-        NationalPrice(region: "云南", fullName: "云南省", date: "2026-12-11", p92: 8.16, p95: 8.76, p98: 9.44, p0: 7.76, change92: -0.36, change95: -0.38, change98: -0.38, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "西藏", fullName: "西藏自治区", date: "2026-12-11", p92: 8.89, p95: 9.40, p98: 10.48, p0: 8.22, change92: -0.35, change95: -0.37, change98: -0.42, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "陕西", fullName: "陕西省", date: "2026-12-11", p92: 7.90, p95: 8.35, p98: 9.54, p0: 7.58, change92: -0.35, change95: -0.37, change98: -0.42, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "甘肃", fullName: "甘肃省", date: "2026-12-11", p92: 8.02, p95: 8.56, p98: 9.13, p0: 7.59, change92: -0.35, change95: -0.38, change98: -0.38, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "青海", fullName: "青海省", date: "2026-12-11", p92: 7.97, p95: 8.55, p98: 9.31, p0: 7.61, change92: -0.36, change95: -0.38, change98: -0.42, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "宁夏", fullName: "宁夏回族自治区", date: "2026-12-11", p92: 7.91, p95: 8.36, p98: 9.54, p0: 7.57, change92: -0.35, change95: -0.37, change98: -0.41, change0: -0.36, adjustDate: "2026-11-27"),
-        NationalPrice(region: "新疆", fullName: "新疆维吾尔自治区", date: "2026-12-11", p92: 7.82, p95: 8.36, p98: 9.49, p0: 7.46, change92: -0.35, change95: -0.38, change98: -0.43, change0: -0.36, adjustDate: "2026-11-27"),
-
+        NationalPrice(region: "北京", fullName: "北京市", date: "2026-12-25", p92: 7.80, p95: 8.30, p98: 9.80, p0: 7.50, change92: -0.22, change95: -0.24, change98: -0.24, change0: -0.24, adjustDate: "2026-12-25"),
+        NationalPrice(region: "天津", fullName: "天津市", date: "2026-12-25", p92: 7.79, p95: 8.23, p98: 9.73, p0: 7.46, change92: -0.22, change95: -0.23, change98: -0.23, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "河北", fullName: "河北省", date: "2026-12-25", p92: 7.79, p95: 8.23, p98: 9.05, p0: 7.46, change92: -0.22, change95: -0.23, change98: -0.23, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "山西", fullName: "山西省", date: "2026-12-25", p92: 7.74, p95: 8.36, p98: 9.54, p0: 7.52, change92: -0.22, change95: -0.24, change98: -0.24, change0: -0.24, adjustDate: "2026-12-25"),
+        NationalPrice(region: "内蒙古", fullName: "内蒙古自治区", date: "2026-12-25", p92: 7.80, p95: 8.28, p98: 9.05, p0: 7.31, change92: -0.22, change95: -0.24, change98: -0.26, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "辽宁", fullName: "辽宁省", date: "2026-12-25", p92: 7.86, p95: 8.40, p98: 9.20, p0: 7.35, change92: -0.22, change95: -0.24, change98: -0.27, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "吉林", fullName: "吉林省", date: "2026-12-25", p92: 7.76, p95: 8.37, p98: 9.12, p0: 7.37, change92: -0.22, change95: -0.24, change98: -0.26, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "黑龙江", fullName: "黑龙江省", date: "2026-12-25", p92: 7.82, p95: 8.35, p98: 9.47, p0: 7.30, change92: -0.23, change95: -0.24, change98: -0.27, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "上海", fullName: "上海市", date: "2026-12-25", p92: 7.76, p95: 8.26, p98: 10.26, p0: 7.44, change92: -0.22, change95: -0.23, change98: -0.23, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "江苏", fullName: "江苏省", date: "2026-12-25", p92: 7.77, p95: 8.26, p98: 10.33, p0: 7.42, change92: -0.22, change95: -0.23, change98: -0.23, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "浙江", fullName: "浙江省", date: "2026-12-25", p92: 7.77, p95: 8.26, p98: 9.76, p0: 7.44, change92: -0.22, change95: -0.23, change98: -0.23, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "安徽", fullName: "安徽省", date: "2026-12-25", p92: 7.75, p95: 8.29, p98: 9.79, p0: 7.49, change92: -0.22, change95: -0.23, change98: -0.23, change0: -0.24, adjustDate: "2026-12-25"),
+        NationalPrice(region: "福建", fullName: "福建省", date: "2026-12-25", p92: 7.76, p95: 8.29, p98: 9.79, p0: 7.45, change92: -0.22, change95: -0.23, change98: -0.23, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "江西", fullName: "江西省", date: "2026-12-25", p92: 7.76, p95: 8.33, p98: 9.83, p0: 7.50, change92: -0.22, change95: -0.23, change98: -0.23, change0: -0.24, adjustDate: "2026-12-25"),
+        NationalPrice(region: "山东", fullName: "山东省", date: "2026-12-25", p92: 7.76, p95: 8.32, p98: 9.32, p0: 7.37, change92: -0.22, change95: -0.24, change98: -0.24, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "河南", fullName: "河南省", date: "2026-12-25", p92: 7.80, p95: 8.33, p98: 8.99, p0: 7.44, change92: -0.22, change95: -0.24, change98: -0.23, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "湖北", fullName: "湖北省", date: "2026-12-25", p92: 7.81, p95: 8.36, p98: 10.16, p0: 7.45, change92: -0.22, change95: -0.23, change98: -0.23, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "湖南", fullName: "湖南省", date: "2026-12-25", p92: 7.75, p95: 8.23, p98: 9.43, p0: 7.52, change92: -0.21, change95: -0.24, change98: -0.24, change0: -0.24, adjustDate: "2026-12-25"),
+        NationalPrice(region: "广东", fullName: "广东省", date: "2026-12-25", p92: 7.82, p95: 8.47, p98: 10.47, p0: 7.46, change92: -0.22, change95: -0.24, change98: -0.24, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "广西", fullName: "广西壮族自治区", date: "2026-12-25", p92: 7.85, p95: 8.49, p98: 9.77, p0: 7.51, change92: -0.22, change95: -0.23, change98: -0.23, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "海南", fullName: "海南省", date: "2026-12-25", p92: 8.91, p95: 9.46, p98: 10.46, p0: 7.54, change92: -0.22, change95: -0.24, change98: -0.24, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "重庆", fullName: "重庆市", date: "2026-12-25", p92: 7.86, p95: 8.30, p98: 10.03, p0: 7.52, change92: -0.22, change95: -0.23, change98: -0.28, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "四川", fullName: "四川省", date: "2026-12-25", p92: 7.89, p95: 8.43, p98: 9.63, p0: 7.50, change92: -0.22, change95: -0.24, change98: -0.26, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "贵州", fullName: "贵州省", date: "2026-12-25", p92: 7.93, p95: 8.37, p98: 9.37, p0: 7.56, change92: -0.22, change95: -0.24, change98: -0.24, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "云南", fullName: "云南省", date: "2026-12-25", p92: 7.94, p95: 8.52, p98: 9.20, p0: 7.53, change92: -0.22, change95: -0.24, change98: -0.24, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "西藏", fullName: "西藏自治区", date: "2026-12-25", p92: 8.67, p95: 9.17, p98: 10.25, p0: 8.00, change92: -0.22, change95: -0.23, change98: -0.23, change0: -0.22, adjustDate: "2026-12-25"),
+        NationalPrice(region: "陕西", fullName: "陕西省", date: "2026-12-25", p92: 7.68, p95: 8.11, p98: 9.28, p0: 7.35, change92: -0.22, change95: -0.24, change98: -0.26, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "甘肃", fullName: "甘肃省", date: "2026-12-25", p92: 7.79, p95: 8.32, p98: 8.89, p0: 7.36, change92: -0.23, change95: -0.24, change98: -0.24, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "青海", fullName: "青海省", date: "2026-12-25", p92: 7.75, p95: 8.31, p98: 9.05, p0: 7.38, change92: -0.22, change95: -0.24, change98: -0.26, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "宁夏", fullName: "宁夏回族自治区", date: "2026-12-25", p92: 7.70, p95: 8.13, p98: 9.28, p0: 7.34, change92: -0.21, change95: -0.23, change98: -0.26, change0: -0.23, adjustDate: "2026-12-25"),
+        NationalPrice(region: "新疆", fullName: "新疆维吾尔自治区", date: "2026-12-25", p92: 7.62, p95: 8.15, p98: 9.22, p0: 7.24, change92: -0.20, change95: -0.21, change98: -0.27, change0: -0.22, adjustDate: "2026-12-25")
     ]
 }

@@ -210,8 +210,11 @@ private struct ForecastHeroCard: View {
     let forecast: AdjustmentForecast
     let region: RegionPrices
 
+    @State private var now = Date()
+    private let countdownTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
+
     private var schedule: (nextAdjust: String, remainDays: Int) {
-        AdjustCalendar.current()
+        AdjustCalendar.current(from: now)
     }
 
     private var tone: Color { statusColor(forecast.status) }
@@ -231,6 +234,9 @@ private struct ForecastHeroCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
+        .onReceive(countdownTimer) { date in
+            now = date
+        }
         .background(
             RoundedRectangle(cornerRadius: 20)
                 .fill(LinearGradient(
@@ -264,9 +270,7 @@ private struct ForecastHeroCard: View {
             HStack(spacing: 4) {
                 Image(systemName: "clock")
                     .font(.system(size: 11))
-                Text(schedule.remainDays > 0
-                     ? "剩余 \(schedule.remainDays) 天"
-                     : "今晚 24:00 调价")
+                Text(AdjustCalendar.remainBadgeText(from: now))
                     .font(.system(size: 12, weight: .semibold))
             }
             .foregroundColor(AppColor.orangeLight)
@@ -525,8 +529,11 @@ private struct ForecastTrendChart: View {
 }
 
 private struct ForecastPendingCard: View {
+    @State private var now = Date()
+    private let countdownTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
+
     private var schedule: (nextAdjust: String, remainDays: Int) {
-        AdjustCalendar.current()
+        AdjustCalendar.current(from: now)
     }
 
     var body: some View {
@@ -547,7 +554,9 @@ private struct ForecastPendingCard: View {
                 .font(.system(size: 20, weight: .bold))
                 .foregroundColor(AppColor.text)
 
-            Text(schedule.remainDays > 0 ? "距调价窗口还有 \(schedule.remainDays) 天" : "今晚 24:00 调价")
+            Text(AdjustCalendar.isWithin24Hours(from: now)
+                 ? AdjustCalendar.remainCountdownText(from: now)
+                 : (schedule.remainDays > 0 ? "距调价窗口还有 \(schedule.remainDays) 天" : "今晚 24:00 调价"))
                 .font(.system(size: 13))
                 .foregroundColor(AppColor.orangeLight)
 
@@ -559,6 +568,9 @@ private struct ForecastPendingCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .darkCard()
+        .onReceive(countdownTimer) { date in
+            now = date
+        }
     }
 }
 

@@ -2,40 +2,21 @@ name: Test Android APK on Emulator
 
 on:
   workflow_dispatch:
-    inputs:
-      apk_run_id:
-        description: 'Build workflow run id to download APK from (empty = build from source)'
-        required: false
-        default: '51246348620'
-      api_level:
-        description: 'Android API level for emulator'
-        required: false
-        default: '30'
 
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download APK from build run
-        if: ${{ github.event.inputs.apk_run_id != '' }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN_ID: ${{ github.event.inputs.apk_run_id }}
-        run: |
-          set -euo pipefail
-          ART_ID=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RUN_ID/artifacts" | jq -r '[.artifacts[] | select(.name=="OilPriceApp-android-apk")][0].id')
-          echo "artifact id: $ART_ID"
-          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/$ART_ID/zip" -o apk.zip
-          mkdir -p apk_out && unzip -o apk.zip -d apk_out
-          cp "$(find apk_out -name '*.apk' | head -1)" app-under-test.apk
-          ls -la app-under-test.apk
-
-      - name: Build APK from source
-        if: ${{ github.event.inputs.apk_run_id == '' }}
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build debug APK
         run: |
           set -e
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -45,29 +26,61 @@ jobs:
           mkdir -p android/app/src/main/assets
           cp prototype.html android/app/src/main/assets/prototype.html
           cd android && gradle assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../app-under-test.apk
-
-      - name: Set up JDK 17 (for runner helper tools)
-        uses: actions/setup-java@v4
+          mkdir -p ../apk_out && cp app/build/outputs/apk/debug/app-debug.apk ../apk_out/app-debug.apk
+      - uses: actions/upload-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
+          name: OilPriceApp-e2e-apk
+          path: apk_out/app-debug.apk
+          if-no-files-found: error
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api_level: [30, 34]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: OilPriceApp-e2e-apk
+          path: apk_download
+
+      - name: Enable KVM hardware acceleration and install CDP deps
+        run: |
+          set -e
+          cp apk_download/app-debug.apk app-under-test.apk
+          ls -la /dev/kvm || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm || true
+          sudo chmod 666 /dev/kvm || true
+          ls -la /dev/kvm
+          test -r /dev/kvm -a -w /dev/kvm
+          python3 -m venv /tmp/cdpvenv
+          /tmp/cdpvenv/bin/pip install --quiet websocket-client
+          /tmp/cdpvenv/bin/python -c "import websocket; print('websocket-client ok')"
 
       - name: Run emulator tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ github.event.inputs.api_level || '30' }}
+          api-level: ${{ matrix.api_level }}
           target: google_apis
           arch: x86_64
           profile: pixel_5
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 360
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none -no-metrics
           disable-animations: true
-          script: python3 tools/emulator_test.py app-under-test.apk
+          script: /tmp/cdpvenv/bin/python tools/emulator_test.py app-under-test.apk
 
       - name: Upload emulator test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-emulator-test-results
+          name: android-emulator-test-results-api${{ matrix.api_level }}
           path: test-results/
           if-no-files-found: warn

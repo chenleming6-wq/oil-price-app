@@ -73,6 +73,47 @@ enum AdjustCalendar {
         (nextAdjustText(from: now), remainDays(from: now))
     }
 
+    /// 调价生效的具体时刻：窗口日当天 24:00（即次日 00:00）
+    static func effectiveDate(from now: Date = Date()) -> Date {
+        let start = nextWindowDate(from: now)
+        return Calendar.current.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
+    }
+
+    /// 距离下次调价生效还剩多少秒（最小为 0）
+    static func remainSeconds(from now: Date = Date()) -> Int {
+        max(0, Int(effectiveDate(from: now).timeIntervalSince(now)))
+    }
+
+    /// 剩余时间是否已不足 24 小时
+    static func isWithin24Hours(from now: Date = Date()) -> Bool {
+        remainSeconds(from: now) < 24 * 3600
+    }
+
+    /// 不足 24 小时时的具体剩余时长，如 "13 小时 25 分"、"45 分钟"
+    static func shortRemainText(from now: Date = Date()) -> String {
+        let seconds = remainSeconds(from: now)
+        let hours = seconds / 3600
+        let minutes = (seconds % 3600) / 60
+        if hours > 0 {
+            return minutes > 0 ? "\(hours) 小时 \(minutes) 分" : "\(hours) 小时"
+        }
+        return minutes > 0 ? "\(minutes) 分钟" : "不足 1 分钟"
+    }
+
+    /// 完整倒计时文案：「距离油价调价还剩：13 小时 25 分」
+    static func remainCountdownText(from now: Date = Date()) -> String {
+        "距离油价调价还剩：\(shortRemainText(from: now))"
+    }
+
+    /// 预测页右上角角标等紧凑位置的文案
+    static func remainBadgeText(from now: Date = Date()) -> String {
+        if isWithin24Hours(from: now) {
+            return "还剩 \(shortRemainText(from: now))"
+        }
+        let days = remainDays(from: now)
+        return days > 0 ? "剩余 \(days) 天" : "今晚 24:00 调价"
+    }
+
     /// 往后推 count 个工作日（周一至周五）
     private static func addWorkingDays(_ count: Int, to date: Date, calendar: Calendar) -> Date {
         var cursor = date

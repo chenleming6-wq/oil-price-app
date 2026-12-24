@@ -374,9 +374,13 @@ private struct HeroCard: View {
     let onLocate: () -> Void
     let onNext: () -> Void
 
-    /// 每次渲染按当前日期实时取值：刷新/切换地区/跨天后都会显示正确的调价窗口与剩余天数
+    /// 倒计时当前时间基准：定时刷新，保证不足 24 小时时剩余小时/分钟持续准确
+    @State private var now = Date()
+    private let countdownTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
+
+    /// 每次渲染按当前时间实时取值：刷新/切换地区/跨天/倒计时跳动都会更新
     private var schedule: (nextAdjust: String, remainDays: Int) {
-        AdjustCalendar.current()
+        AdjustCalendar.current(from: now)
     }
 
     var body: some View {
@@ -482,19 +486,39 @@ private struct HeroCard: View {
             Button(action: onNext) {
                 // 整个下半区域（下次调价行 + 说明/数据来源文字）都可点击，统一进入调价预测页
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "calendar")
-                            .font(.system(size: 12))
-                        Text("下次调价: ")
-                        Text(schedule.nextAdjust).fontWeight(.semibold)
-                        Text(schedule.remainDays > 0 ? "· 剩余 \(schedule.remainDays) 天" : "· 今晚 24:00 调价")
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12))
+                    if AdjustCalendar.isWithin24Hours(from: now) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "calendar")
+                                .font(.system(size: 12))
+                            Text("下次调价: ")
+                            Text(schedule.nextAdjust).fontWeight(.semibold)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12))
+                        }
+                        .font(.system(size: 12))
+                        .foregroundColor(AppColor.onHero)
+                        .padding(.top, 12)
+
+                        Text(AdjustCalendar.remainCountdownText(from: now))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(AppColor.onHero)
+                            .padding(.top, 4)
+                    } else {
+                        HStack(spacing: 5) {
+                            Image(systemName: "calendar")
+                                .font(.system(size: 12))
+                            Text("下次调价: ")
+                            Text(schedule.nextAdjust).fontWeight(.semibold)
+                            Text(schedule.remainDays > 0 ? "· 剩余 \(schedule.remainDays) 天" : "· 今晚 24:00 调价")
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12))
+                        }
+                        .font(.system(size: 12))
+                        .foregroundColor(AppColor.onHero)
+                        .padding(.top, 12)
                     }
-                    .font(.system(size: 12))
-                    .foregroundColor(AppColor.onHero)
-                    .padding(.top, 12)
 
                     Text(forecastText)
                         .font(.system(size: 11))
@@ -520,6 +544,9 @@ private struct HeroCard: View {
         .shadow(color: AppColor.heroShadow, radius: 14, y: 6)
         .padding(.horizontal, 16)
         .padding(.top, 12)
+        .onReceive(countdownTimer) { date in
+            now = date
+        }
     }
 }
 

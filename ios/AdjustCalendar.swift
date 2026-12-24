@@ -114,6 +114,35 @@ enum AdjustCalendar {
         return days > 0 ? "剩余 \(days) 天" : "今晚 24:00 调价"
     }
 
+    /// 最近一次已生效（窗口当天 24:00 已过）的调价窗口日期 yyyy-MM-dd
+    static func lastPassedWindowDateString(from now: Date = Date()) -> String {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        var windows: [Date] = []
+        for text in upcomingWindows + SampleData.historyDates {
+            if let date = dayFormatter.date(from: text) {
+                windows.append(calendar.startOfDay(for: date))
+            }
+        }
+        windows.sort()
+        if let last = windows.last(where: { $0 < today }) {
+            return ymd(from: last)
+        }
+        return "2026-12-10"
+    }
+
+    /// 本轮油价生效日（窗口次日 00:00 对应的日期），用于拦截接口旧价缓存
+    static func latestEffectiveDateString(from now: Date = Date()) -> String {
+        let base = dayFormatter.date(from: lastPassedWindowDateString(from: now)) ?? now
+        let next = Calendar.current.date(byAdding: .day, value: 1, to: base) ?? base
+        return ymd(from: next)
+    }
+
+    /// 「2026-12-24 24:00」格式的本轮生效说明
+    static func lastPassedWindowText(from now: Date = Date()) -> String {
+        lastPassedWindowDateString(from: now) + " 24:00"
+    }
+
     /// 往后推 count 个工作日（周一至周五）
     private static func addWorkingDays(_ count: Int, to date: Date, calendar: Calendar) -> Date {
         var cursor = date

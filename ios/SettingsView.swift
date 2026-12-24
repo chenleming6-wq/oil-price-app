@@ -18,7 +18,7 @@ struct SettingsView: View {
                                 .foregroundColor(AppColor.orange)
                             Text("油价查询")
                                 .font(.system(size: 18, weight: .semibold))
-                            Text("版本 1.0")
+                            Text(AppVersion.displayText)
                                 .font(.system(size: 12))
                                 .foregroundColor(AppColor.sub)
                         }
@@ -31,7 +31,7 @@ struct SettingsView: View {
                             Divider().background(AppColor.line)
                             settingRow(icon: "location.fill", title: "自动定位", value: "首次启动自动定位一次，之后手动点击触发；失败默认湖南")
                             Divider().background(AppColor.line)
-                            settingRow(icon: "cloud.fill", title: "油价数据源", value: "QQSUU 主源 + xxapi / 金投网备用，失败自动换源")
+                            settingRow(icon: "cloud.fill", title: "油价数据源", value: "QQSUU / xxapi / 金投网多源，自动跳过滞后旧价、失败自动换源")
                             Divider().background(AppColor.line)
                             settingRow(icon: "magnifyingglass", title: "全国油价搜索", value: "支持省份、城市搜索全国 31 个地区油价")
                             Divider().background(AppColor.line)
@@ -40,6 +40,30 @@ struct SettingsView: View {
                             settingRow(icon: "sun.max.fill", title: "外观模式", value: theme.isLight ? "明亮模式 · 纯白底黑字，iOS 扁平风格" : "深色模式 · 点右上角太阳图标切换明亮模式")
                             Divider().background(AppColor.line)
                             settingRow(icon: "location.circle", title: "附近油站", value: "系统地图检索附近加油站，导航优先使用高德地图")
+                            Divider().background(AppColor.line)
+                            NavigationLink(destination: VersionLogView()) {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "clock.arrow.circlepath")
+                                        .foregroundColor(AppColor.orangeLight)
+                                        .frame(width: 20)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("版本与更新日志")
+                                            .font(.system(size: 14))
+                                            .foregroundColor(AppColor.text)
+                                        Text("查看各版本改动记录，当前 \(AppVersion.shortText)")
+                                            .font(.system(size: 12))
+                                            .foregroundColor(AppColor.sub)
+                                    }
+                                    Spacer()
+                                    Text(AppVersion.shortText)
+                                        .font(.system(size: 13, weight: .medium))
+                                        .foregroundColor(AppColor.orange)
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(AppColor.sub)
+                                }
+                            }
+                            .buttonStyle(.plain)
                         }
                         .padding(16)
                         .darkCard()

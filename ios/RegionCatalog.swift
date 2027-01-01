@@ -20,13 +20,42 @@ enum RegionCatalog {
         }
     }()
 
-    /// 按简称取地区数据；找不到时回退到湖南
+    /// 按简称取地区数据（优先叠加最近一次联网缓存的真实价格，其次才是目录基准值）；找不到时回退到湖南
     static func region(named raw: String) -> RegionPrices {
         let name = ProvinceDirectory.shortName(raw)
-        if let hit = all.first(where: { $0.name == name }) {
-            return hit
+        let base = all.first(where: { $0.name == name })
+            ?? all.first(where: { $0.name == fallbackName })
+            ?? SampleData.regions[0]
+        guard let cached = OilPriceService.cachedQuote(province: base.name) else { return base }
+
+        let values: [String: Double?] = ["92": cached.p92, "95": cached.p95, "98": cached.p98, "0": cached.p0]
+        let mergedPrices = base.prices.map { item -> FuelPrice in
+            guard let value = values[item.key] ?? nil, value > 0 else { return item }
+            return FuelPrice(key: item.key, name: item.name, price: value)
         }
-        return all.first(where: { $0.name == fallbackName }) ?? SampleData.regions[0]
+        var history = base.history
+        if !history.isEmpty {
+            var last = history[history.count - 1]
+            for (key, idx) in [("92", 0), ("95", 1), ("98", 2), ("0", 3)] {
+                if let value = values[key] ?? nil, value > 0 { last[idx] = value }
+            }
+            history[history.count - 1] = last
+        }
+        var changes = base.lastChanges
+        if let remembered = ChangeMemory.values(for: base.name), remembered.count == 4 {
+            changes = remembered
+        }
+        for (idx, v) in [cached.change92, cached.change95, cached.change98, cached.change0].enumerated() {
+            if let value = v, idx < changes.count { changes[idx] = value }
+        }
+        let schedule = AdjustCalendar.current()
+        let dateLabel = cached.date ?? (cached.time.map { String($0.prefix(10)) } ?? "")
+        return RegionPrices(
+            name: base.name, prices: mergedPrices,
+            updateDate: (dateLabel.isEmpty ? "实时缓存" : "缓存 " + dateLabel),
+            nextAdjust: schedule.nextAdjust, remainDays: schedule.remainDays,
+            history: history, lastChanges: changes
+        )
     }
 
     /// 是否存在该简称对应的地区（用于定位结果校验）

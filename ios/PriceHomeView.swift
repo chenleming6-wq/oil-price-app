@@ -28,7 +28,10 @@ struct PriceHomeView: View {
     @State private var refreshStatus: RefreshStatus = .idle
     @State private var refreshTime = ""
     @State private var hud: HUDMessage?
-    @State private var forecastText = "12月24日24时成品油调价已落地：汽油每吨下调275元、柴油每吨下调270元（2026年收官：14涨8跌3搁浅）。点击查看历次调价详情。"
+    @State private var liveForecast: LiveForecast? = ForecastService.cached()
+    @State private var forecastText: String = ForecastService.cached()?.homeSummaryText ?? "正在联网获取机构最新测算，请稍候…"
+    @State private var priceSourceText = "数据来源：正在联网获取最新油价…"
+    @State private var lastRefreshAt: Date = .distantPast
     @State private var refreshGeneration = 0
 
     /// 默认地区（手动选择后持久化）
@@ -50,6 +53,7 @@ struct PriceHomeView: View {
                     ScrollView {
                         VStack(spacing: 0) {
                             HeroCard(region: region, forecastText: forecastText,
+                                     liveForecast: liveForecast,
                                      refreshStatus: refreshStatus, refreshTime: refreshTime,
                                      isLocating: locator.state == .locating,
                                      locateHint: locateHint,
@@ -71,7 +75,7 @@ struct PriceHomeView: View {
                             )
 
                             if tab == .detail {
-                                DetailView(region: region)
+                                DetailView(region: region, priceSourceText: priceSourceText)
                             } else {
                                 HistoryView(region: region)
                             }
@@ -101,9 +105,15 @@ struct PriceHomeView: View {
             .compatTask { await refresh() }
             .onAppear {
                 // 首次启动自动定位一次；之后仅手动点击定位按钮触发
-                guard !hasAttemptedInitialLocation else { return }
-                hasAttemptedInitialLocation = true
-                startLocate()
+                if !hasAttemptedInitialLocation {
+                    hasAttemptedInitialLocation = true
+                    startLocate()
+                }
+            }
+            // App 回到前台时若距上次刷新超过 60 秒，自动联网刷新现价与机构测算
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                guard Date().timeIntervalSince(lastRefreshAt) > 60 else { return }
+                Task { await refresh() }
             }
             .navigationTitle(region.name)
             .navigationBarTitleDisplayMode(.inline)
@@ -207,10 +217,14 @@ struct PriceHomeView: View {
         refreshGeneration += 1
         let generation = refreshGeneration
         refreshStatus = .loading
+        lastRefreshAt = Date()
+
+        // 机构预测与现价并发联网，互不相等阻塞；预测结果一到立即展示
+        let forecastTask = Task { await ForecastService.fetch(province: targetName) }
+
         do {
-            // 自动换源：QQSUU 主源失败时依次尝试 xxapi / 金投网备用源
+            // 多源自动换源：QQSUU / xxapi / 金投网 / 汽车之家，均带新鲜度校验与缓存兜底
             let quote = try await OilPriceService.fetchPrice(province: targetName)
-            // 期间切换了地区或有更新的刷新，丢弃过期结果
             guard generation == refreshGeneration, region.name == targetName else { return }
 
             let keyToValue: [String: Double?] = [
@@ -236,16 +250,20 @@ struct PriceHomeView: View {
             let formatter = DateFormatter()
             formatter.dateFormat = "HH:mm"
             refreshTime = formatter.string(from: Date())
-            // 调价窗口与剩余天数按当前日期实时计算，刷新时同步更新
             let schedule = AdjustCalendar.current()
             var newLastChanges = [region.lastChange("92"), region.lastChange("95"), region.lastChange("98"), region.lastChange("0")]
+            if let mem = ChangeMemory.values(for: targetName), mem.count == 4 {
+                newLastChanges = mem
+            }
             for (index, value) in [quote.change92, quote.change95, quote.change98, quote.change0].enumerated() {
                 if let value = value { newLastChanges[index] = value }
             }
+            let isCachedQuote = quote.source.contains("缓存")
+            let dateLabel = quote.date ?? (quote.time.map { String($0.prefix(10)) } ?? "")
             region = RegionPrices(
                 name: region.name,
                 prices: newPrices,
-                updateDate: "实时获取 " + refreshTime,
+                updateDate: isCachedQuote ? "缓存 \(dateLabel)" : "实时获取 " + refreshTime,
                 nextAdjust: schedule.nextAdjust,
                 remainDays: schedule.remainDays,
                 history: newHistory,
@@ -254,18 +272,29 @@ struct PriceHomeView: View {
             refreshStatus = .success
 
             if let time = quote.time, !time.isEmpty {
-                forecastText = "数据时间：\(time)。价格来源：\(quote.source)，实际价格以加油站公示为准。"
+                priceSourceText = "· 现价来源：\(quote.source)（数据时间 \(time)），以加油站公示为准"
             } else if let date = quote.date, !date.isEmpty {
-                forecastText = "数据日期：\(date)。价格来源：\(quote.source)，实际价格以加油站公示为准。"
+                priceSourceText = "· 现价来源：\(quote.source)（数据日期 \(date)），以加油站公示为准"
+            } else {
+                priceSourceText = "· 现价来源：\(quote.source)，以加油站公示为准"
             }
-            if showHUD { presentHUD(success: true) }
         } catch {
             guard generation == refreshGeneration, region.name == targetName else { return }
             refreshStatus = .failure
-            // 显示具体失败原因，便于定位（超时/无网络/服务器错误等）
             let reason = OilPriceService.describe(error)
-            forecastText = "获取最新数据失败（\(reason)），已显示最近一次数据。"
-            if showHUD { presentHUD(success: false) }
+            priceSourceText = "· 现价更新失败（\(reason)），展示最近一次数据"
+        }
+
+        let forecastResult = await forecastTask.value
+        guard generation == refreshGeneration, region.name == targetName else { return }
+        if let f = forecastResult {
+            liveForecast = f
+            forecastText = f.homeSummaryText
+            if showHUD { presentHUD(success: true) }
+        } else {
+            liveForecast = nil
+            forecastText = "暂未获取到本轮机构测算，请下拉刷新重试；最终调价以国家发改委公告为准。"
+            if showHUD { presentHUD(success: refreshStatus == .success) }
         }
     }
 
@@ -370,6 +399,7 @@ private struct PriceTabButton: View {
 private struct HeroCard: View {
     let region: RegionPrices
     let forecastText: String
+    let liveForecast: LiveForecast?
     let refreshStatus: RefreshStatus
     let refreshTime: String
     let isLocating: Bool
@@ -545,10 +575,30 @@ private struct HeroCard: View {
                     Text(forecastText)
                         .font(.system(size: 11))
                         .lineSpacing(4)
-                        .foregroundColor(AppColor.onHero.opacity(0.9))
+                        .foregroundColor(AppColor.onHero.opacity(0.92))
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 7)
+
+                    if let forecast = liveForecast {
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(spacing: 6) {
+                                ForEach(forecast.fuelEstimates) { item in
+                                    Text("\(item.name) \(item.signedText)")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundColor(AppColor.onHero)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 4)
+                                        .background(Color.white.opacity(0.2))
+                                        .cornerRadius(7)
+                                }
+                            }
+                            Text(forecast.belowThreshold ? "预计每升参考（搁浅则均为 0 元/升）· 单位：元/升" : "机构测算折合每升参考 · 单位：元/升")
+                                .font(.system(size: 9))
+                                .foregroundColor(AppColor.onHero.opacity(0.78))
+                        }
+                        .padding(.top, 6)
+                    }
                 }
                 .contentShape(Rectangle())
             }
@@ -594,6 +644,7 @@ private struct MiniPrice: View {
 
 private struct DetailView: View {
     let region: RegionPrices
+    let priceSourceText: String
 
     var body: some View {
         VStack(spacing: 12) {
@@ -629,7 +680,8 @@ private struct DetailView: View {
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text("· 本轮价格生效时间：\(AdjustCalendar.lastPassedWindowText())")
-                    Text("· 数据来源：国家发改委调价公告 / QQSUU、xxapi、金投网公开接口（以接口返回为准）")
+                    Text(priceSourceText)
+                    Text("· 备用源自动切换：QQSUU / xxapi / 金投网 / 汽车之家（均校验本轮新鲜度）")
                     Text("· 实际价格以加油站公示价格为准")
                     Text("· 油价调整周期为 10 个工作日")
                 }

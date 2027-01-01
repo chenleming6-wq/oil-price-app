@@ -3,7 +3,7 @@ import SwiftUI
 /// 版本信息：统一从 App 包 Info.plist 读取，不再写死 1.0
 enum AppVersion {
     static var marketing: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.0"
     }
 
     static var build: String {
@@ -35,6 +35,19 @@ struct ReleaseNote: Identifiable {
 
 enum ReleaseHistory {
     static let all: [ReleaseNote] = [
+        ReleaseNote(
+            version: "1.3.0",
+            date: "2027-01-01",
+            title: "下次调价预测实时联网与多源兜底",
+            items: [
+                "首页「下次调价」下方改为展示实时机构测算：预计上调/下调吨价、每升预计涨跌、原油变化率与政策搁浅提示，不再被单纯数据时间覆盖",
+                "预测页重构为实时机构测算卡片：包含吨价/升价区间、计价工作日进度、本省调价后预计价，以及多来源口径交叉对比",
+                "预测数据全自动多源联网获取（GitHub 开源日更数据、金投原油网日更测算、60s 开源接口并发互备），不写死任何跨周期预测数值",
+                "严格按当前调价窗口过滤预测与缓存：窗口切换后旧预测自动失效；窗口日期跟随实时数据自动校准",
+                "现价新增汽车之家实时源，与 QQSUU / xxapi / 金投网共 4 源自动切换；单省、全国、非搁浅涨跌、官方历史轮次均使用真实联网数据并缓存最近一次成功结果",
+                "App 回到前台自动刷新（间隔超 60 秒），进入预测页自动联网刷新，历史调价回顾自动追加新周期官方公告结果"
+            ]
+        ),
         ReleaseNote(
             version: "1.2.0",
             date: "2026-12-25",

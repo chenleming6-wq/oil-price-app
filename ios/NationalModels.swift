@@ -3,7 +3,7 @@ import Foundation
 // MARK: - 全国油价模型
 
 /// 全国各省最新油价（92/95/98/0 号柴油，单位元/升）
-struct NationalPrice: Identifiable, Equatable {
+struct NationalPrice: Identifiable, Equatable, Codable {
     let region: String        // 简称，如「湖南」
     let fullName: String      // 全称，如「湖南省」
     let date: String          // 最新价格日期

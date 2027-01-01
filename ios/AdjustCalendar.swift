@@ -24,10 +24,28 @@ enum AdjustCalendar {
         return formatter
     }()
 
+    private static let liveWindowKey = "liveNextWindowDate.v1"
+
+    /// 记录从实时预测源同步到的官方/机构窗口日期（当日 24:00 调价）
+    static func setLiveWindow(_ ymdText: String) {
+        guard dayFormatter.date(from: ymdText) != nil else { return }
+        UserDefaults.standard.set(ymdText, forKey: liveWindowKey)
+    }
+
     /// 下一个调价窗口当天 00:00（调价在当天 24:00 生效，所以当天显示剩余 0 天）
     static func nextWindowDate(from now: Date = Date()) -> Date {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)
+        let horizon = calendar.date(byAdding: .day, value: 35, to: today) ?? today
+
+        // 优先采用实时源同步的窗口日期（须未过期且距今不超过 35 天）
+        if let liveText = UserDefaults.standard.string(forKey: liveWindowKey),
+           let liveDate = dayFormatter.date(from: liveText) {
+            let start = calendar.startOfDay(for: liveDate)
+            if start >= today && start <= horizon {
+                return start
+            }
+        }
 
         var windows: [Date] = []
         for text in upcomingWindows + SampleData.historyDates {

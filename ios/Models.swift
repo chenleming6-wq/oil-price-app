@@ -26,6 +26,7 @@ struct RegionPrices: Identifiable {
     }
 
     /// 最近一次实际调价相对前一次的涨跌额（元/升，正为上调、负为下调）
+    /// 优先取实时获取/实时缓存的非搁浅涨跌记忆，不再长期依赖写死快照
     func lastChange(_ key: String) -> Double {
         if lastChanges.count == 4 {
             switch key {
@@ -35,13 +36,8 @@ struct RegionPrices: Identifiable {
             default: return lastChanges[3]
             }
         }
-        if let row = NationalSnapshot.rows.first(where: { $0.region == name }) {
-            switch key {
-            case "92": return row.change92
-            case "95": return row.change95
-            case "98": return row.change98
-            default: return row.change0
-            }
+        if let remembered = ChangeMemory.value(for: name, key: key) {
+            return remembered
         }
         return 0
     }

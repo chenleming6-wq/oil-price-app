@@ -3,6 +3,9 @@ import SwiftUI
 struct ForecastView: View {
     @State private var liveRegion: RegionPrices
     @State private var rounds: [AdjustmentRound]
+    @State private var liveForecast: LiveForecast? = ForecastService.cached()
+    @State private var onlineOfficial: [OnlineOfficialRound] = OfficialHistoryService.cached()
+    @State private var hasCompletedInitialLoad = false
     @State private var filter = "全部"
     @State private var bellOn = false
     @State private var isRefreshing = false
@@ -54,15 +57,24 @@ struct ForecastView: View {
         .navigationTitle("油价调整预测")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
+        .compatTask {
+            // 进入预测页自动联网获取最新机构测算、现价与官方新轮次，无需手动下拉
+            await refresh()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            guard !isRefreshing else { return }
+            Task { await refresh() }
+        }
     }
 
     private var content: some View {
         LazyVStack(spacing: 12) {
-            if let forecast = SampleData.activeForecast() {
-                ForecastHeroCard(forecast: forecast, region: liveRegion)
-            } else {
-                ForecastPendingCard()
-            }
+            LiveForecastCard(
+                forecast: liveForecast,
+                region: liveRegion,
+                isLoading: isRefreshing,
+                hasLoaded: hasCompletedInitialLoad
+            )
             sectionHeader
             ForEach(filteredRounds) { round in
                 RoundCard(round: round)
@@ -88,14 +100,14 @@ struct ForecastView: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundColor(AppColor.text)
                 Spacer()
-                Text("2026年 · 第1~\(rounds.count)轮")
+                Text("共 \(rounds.count) 轮")
                     .font(.system(size: 11))
                     .foregroundColor(AppColor.sub)
             }
             Text("\(counts.up)涨 \(counts.down)跌 \(counts.flat)搁浅 · 来源：国家发改委公告（标准品每吨调整额）")
                 .font(.system(size: 11))
                 .foregroundColor(AppColor.orangeLight)
-            Text("调价周期 10 个工作日，生效时间为调价日当天 24:00；下拉刷新可更新最新油价并重算本省预计价。")
+            Text("调价周期 10 个工作日，生效时间为调价日当天 24:00；每次进入或下拉自动同步最新官方轮次。")
                 .font(.system(size: 11))
                 .lineSpacing(3)
                 .foregroundColor(AppColor.sub)
@@ -132,45 +144,65 @@ struct ForecastView: View {
     private func refresh(showHUD: Bool = false) async {
         guard !isRefreshing else { return }
         isRefreshing = true
-        defer { isRefreshing = false }
+        defer {
+            isRefreshing = false
+            hasCompletedInitialLoad = true
+        }
+        let province = liveRegion.name
+
+        // 预测、现价、官方历史轮次三路并发联网
+        async let forecastResult = ForecastService.fetch(province: province)
+        async let officialResult = OfficialHistoryService.fetch()
+
+        var priceOK = false
         do {
-            let quote = try await OilPriceService.fetchPrice(province: liveRegion.name)
+            let quote = try await OilPriceService.fetchPrice(province: province)
             let keyToValue: [String: Double?] = [
                 "92": quote.p92, "95": quote.p95, "98": quote.p98, "0": quote.p0
             ]
-            guard keyToValue.values.contains(where: { $0 != nil }) else {
-                if showHUD { presentHUD(success: false) }
-                return
-            }
-            let newPrices = liveRegion.prices.map { item -> FuelPrice in
-                guard let value = keyToValue[item.key] ?? nil else { return item }
-                return FuelPrice(key: item.key, name: item.name, price: value)
-            }
-            var newHistory = liveRegion.history
-            if !newHistory.isEmpty {
-                var last = newHistory[newHistory.count - 1]
-                for (key, idx) in [("92", 0), ("95", 1), ("98", 2), ("0", 3)] {
-                    if let value = keyToValue[key] ?? nil { last[idx] = value }
+            if keyToValue.values.contains(where: { $0 != nil }) {
+                let newPrices = liveRegion.prices.map { item -> FuelPrice in
+                    guard let value = keyToValue[item.key] ?? nil else { return item }
+                    return FuelPrice(key: item.key, name: item.name, price: value)
                 }
-                newHistory[newHistory.count - 1] = last
+                var newHistory = liveRegion.history
+                if !newHistory.isEmpty {
+                    var last = newHistory[newHistory.count - 1]
+                    for (key, idx) in [("92", 0), ("95", 1), ("98", 2), ("0", 3)] {
+                        if let value = keyToValue[key] ?? nil { last[idx] = value }
+                    }
+                    newHistory[newHistory.count - 1] = last
+                }
+                let formatter = DateFormatter()
+                formatter.dateFormat = "HH:mm"
+                let schedule = AdjustCalendar.current()
+                var changes = [liveRegion.lastChange("92"), liveRegion.lastChange("95"), liveRegion.lastChange("98"), liveRegion.lastChange("0")]
+                if let mem = ChangeMemory.values(for: province), mem.count == 4 { changes = mem }
+                for (index, value) in [quote.change92, quote.change95, quote.change98, quote.change0].enumerated() {
+                    if let value = value { changes[index] = value }
+                }
+                let updated = RegionPrices(
+                    name: liveRegion.name,
+                    prices: newPrices,
+                    updateDate: "实时获取 " + formatter.string(from: Date()),
+                    nextAdjust: schedule.nextAdjust,
+                    remainDays: schedule.remainDays,
+                    history: newHistory,
+                    lastChanges: changes
+                )
+                liveRegion = updated
+                priceOK = !quote.source.contains("缓存")
             }
-            let formatter = DateFormatter()
-            formatter.dateFormat = "HH:mm"
-            let schedule = AdjustCalendar.current()
-            let updated = RegionPrices(
-                name: liveRegion.name,
-                prices: newPrices,
-                updateDate: "实时获取 " + formatter.string(from: Date()),
-                nextAdjust: schedule.nextAdjust,
-                remainDays: schedule.remainDays,
-                history: newHistory
-            )
-            liveRegion = updated
-            rounds = SampleData.rounds(for: updated)
-            if showHUD { presentHUD(success: true) }
         } catch {
-            if showHUD { presentHUD(success: false) }
+            priceOK = false
         }
+
+        let fetchedForecast = await forecastResult
+        let fetchedOfficial = await officialResult
+        liveForecast = fetchedForecast
+        onlineOfficial = fetchedOfficial
+        rounds = OfficialHistoryService.mergedRounds(for: liveRegion, online: fetchedOfficial)
+        if showHUD { presentHUD(success: priceOK || fetchedForecast != nil) }
     }
 
     @MainActor
@@ -528,7 +560,13 @@ private struct ForecastTrendChart: View {
     }
 }
 
-private struct ForecastPendingCard: View {
+/// 实时多源机构测算主卡片：所有数值均来自联网抓取或最近一次联网缓存
+private struct LiveForecastCard: View {
+    let forecast: LiveForecast?
+    let region: RegionPrices
+    let isLoading: Bool
+    let hasLoaded: Bool
+
     @State private var now = Date()
     private let countdownTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
@@ -537,11 +575,276 @@ private struct ForecastPendingCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        Group {
+            if let forecast {
+                contentCard(forecast)
+            } else {
+                loadingOrEmptyCard
+            }
+        }
+        .onReceive(countdownTimer) { date in
+            now = date
+        }
+    }
+
+    private func contentCard(_ item: LiveForecast) -> some View {
+        let tone: Color = item.direction == "上调" ? AppColor.up : (item.direction == "下调" ? AppColor.down : AppColor.sub)
+        let arrow = item.direction == "上调" ? "↑" : (item.direction == "下调" ? "↓" : "●")
+        return VStack(alignment: .leading, spacing: 14) {
+            // 顶部标签与倒计时
+            HStack(spacing: 8) {
+                HStack(spacing: 4) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text("下一轮 · 实时测算")
+                        .font(.system(size: 11, weight: .semibold))
+                }
+                .foregroundColor(AppColor.orangeLight)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(AppColor.orange.opacity(0.16))
+                .cornerRadius(8)
+
+                if item.fromCache {
+                    Text("缓存")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(AppColor.sub)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 4)
+                        .background(AppColor.chip)
+                        .cornerRadius(6)
+                }
+
+                Spacer(minLength: 4)
+
+                if isLoading {
+                    ProgressView()
+                        .scaleEffect(0.75)
+                        .frame(width: 18, height: 18)
+                }
+                HStack(spacing: 3) {
+                    Image(systemName: "clock")
+                        .font(.system(size: 11))
+                    Text(AdjustCalendar.remainBadgeText(from: now))
+                        .font(.system(size: 12, weight: .semibold))
+                }
+                .foregroundColor(AppColor.orangeLight)
+            }
+
+            // 窗口与方向
+            VStack(alignment: .leading, spacing: 6) {
+                Text("下一轮调价窗口 · \(schedule.nextAdjust)")
+                    .font(.system(size: 12))
+                    .foregroundColor(AppColor.sub)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(arrow)
+                        .font(.system(size: 25, weight: .heavy))
+                        .foregroundColor(tone)
+                    Text(item.directionTitle)
+                        .font(.system(size: item.belowThreshold && item.direction != "搁浅" ? 22 : 26, weight: .bold))
+                        .foregroundColor(AppColor.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                }
+                if AdjustCalendar.isWithin24Hours(from: now) {
+                    Text(AdjustCalendar.remainCountdownText(from: now))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(AppColor.orangeLight)
+                } else {
+                    Text(schedule.remainDays > 0 ? "距调价窗口还有 \(schedule.remainDays) 天" : "今晚 24:00 调价")
+                        .font(.system(size: 12))
+                        .foregroundColor(AppColor.orangeLight)
+                }
+            }
+
+            // 50 元/吨搁浅线提示
+            if item.belowThreshold {
+                HStack(alignment: .top, spacing: 7) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: 13))
+                    Text("当前测算幅度不足每吨 50 元。按现行机制，若到窗口日调幅仍不足 50 元，汽、柴油价格不作调整（搁浅），未调金额纳入下次累加或冲抵。")
+                        .font(.system(size: 12))
+                        .lineSpacing(3)
+                    Spacer(minLength: 0)
+                }
+                .foregroundColor(AppColor.orangeLight)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(AppColor.orange.opacity(0.12))
+                .cornerRadius(10)
+            }
+
+            // 吨价与升价区间
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("预计吨价调整（参考）")
+                        .font(.system(size: 11))
+                        .foregroundColor(AppColor.sub)
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(tonValueText(item.signedTon))
+                            .font(.system(size: 23, weight: .bold))
+                            .foregroundColor(tone)
+                        Text("元/吨")
+                            .font(.system(size: 11))
+                            .foregroundColor(AppColor.sub)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(AppColor.chip)
+                .cornerRadius(12)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("折合升价（参考）")
+                        .font(.system(size: 11))
+                        .foregroundColor(AppColor.sub)
+                    Text(item.literRangeText)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(tone)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.75)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(AppColor.chip)
+                .cornerRadius(12)
+            }
+
+            // 变化率、工作日进度、来源日期
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 8) {
+                    metricCell(title: "原油变化率", value: item.changeRate.map { String(format: "%+.2f%%", $0) } ?? "—", color: tone)
+                    metricCell(title: "计价工作日", value: item.workDays.map { "\($0)/\(item.totalWorkDays) 天" } ?? "—", color: AppColor.text)
+                    metricCell(title: "数据日期", value: shortDate(item.sourceDate), color: AppColor.text)
+                }
+                if let days = item.workDays {
+                    ProgressView(value: Double(min(max(days, 0), item.totalWorkDays)), total: Double(max(item.totalWorkDays, 1)))
+                        .progressViewStyle(LinearProgressViewStyle(tint: tone))
+                }
+            }
+            .padding(.top, 2)
+
+            Divider().background(AppColor.line)
+
+            // 四个标号预计每升涨跌
+            VStack(alignment: .leading, spacing: 8) {
+                Text("折合每升预计（参考）")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(AppColor.text)
+                HStack(spacing: 6) {
+                    ForEach(item.fuelEstimates) { fuel in
+                        Text("\(fuel.name) \(fuel.signedText)")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(fuel.value > 0.004 ? AppColor.up : (fuel.value < -0.004 ? AppColor.down : AppColor.sub))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background((fuel.value > 0.004 ? AppColor.red : (fuel.value < -0.004 ? AppColor.green : AppColor.sub)).opacity(0.12))
+                            .cornerRadius(8)
+                    }
+                }
+            }
+
+            // 本省调价后预计价
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("\(region.name) · 调价后预计价")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(AppColor.text)
+                    Spacer()
+                    Text("现价 + 预计升价测算")
+                        .font(.system(size: 10))
+                        .foregroundColor(AppColor.sub)
+                }
+                HStack(spacing: 0) {
+                    ForEach(item.fuelEstimates) { fuel in
+                        predictedPriceColumn(fuel: fuel, tone: tone)
+                    }
+                }
+            }
+            .padding(12)
+            .background(AppColor.chip)
+            .cornerRadius(12)
+
+            // 机构测算说明原文
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 5) {
+                    Image(systemName: "quote.opening")
+                        .font(.system(size: 11))
+                    Text("机构测算说明")
+                        .font(.system(size: 12, weight: .semibold))
+                }
+                .foregroundColor(AppColor.orangeLight)
+                Text(item.summary)
+                    .font(.system(size: 12))
+                    .lineSpacing(4)
+                    .foregroundColor(AppColor.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(tone.opacity(0.08))
+            .cornerRadius(10)
+
+            // 多机构测算口径对比
+            if !item.alternatives.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("多来源测算交叉对比")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(AppColor.text)
+                        Spacer()
+                        Text("口径不同供参考")
+                            .font(.system(size: 10))
+                            .foregroundColor(AppColor.sub)
+                    }
+                    ForEach(item.alternatives) { brief in
+                        HStack(alignment: .center, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(brief.sourceName)
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(AppColor.text)
+                                Text(brief.sourceDate)
+                                    .font(.system(size: 10))
+                                    .foregroundColor(AppColor.sub)
+                            }
+                            Spacer(minLength: 4)
+                            Text(brief.summaryText)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(brief.direction == "下调" ? AppColor.down : (brief.direction == "搁浅" ? AppColor.sub : AppColor.up))
+                                .multilineTextAlignment(.trailing)
+                        }
+                        .padding(.vertical, 4)
+                        if brief.id != item.alternatives.last?.id {
+                            Divider().background(AppColor.line)
+                        }
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("来源：\(item.sourceName) · 抓取于 \(item.fetchedClockText)" + (item.fromCache ? "（本地缓存）" : "（实时网络）"))
+                    .font(.system(size: 10))
+                    .foregroundColor(AppColor.sub)
+                Text("以上为第三方公开机构测算汇总，仅供参考；最终调价结果以国家发展改革委公告为准。")
+                    .font(.system(size: 10))
+                    .lineSpacing(2)
+                    .foregroundColor(AppColor.sub)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .darkCard()
+    }
+
+    private var loadingOrEmptyCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 11))
-                Text("下一轮调价预测")
+                Text("下一轮调价预测 · 实时联网获取")
                     .font(.system(size: 11, weight: .semibold))
             }
             .foregroundColor(AppColor.orangeLight)
@@ -554,23 +857,65 @@ private struct ForecastPendingCard: View {
                 .font(.system(size: 20, weight: .bold))
                 .foregroundColor(AppColor.text)
 
-            Text(AdjustCalendar.isWithin24Hours(from: now)
-                 ? AdjustCalendar.remainCountdownText(from: now)
-                 : (schedule.remainDays > 0 ? "距调价窗口还有 \(schedule.remainDays) 天" : "今晚 24:00 调价"))
-                .font(.system(size: 13))
-                .foregroundColor(AppColor.orangeLight)
-
-            Text("新计价周期尚未开始（或上一窗口已落地），机构原油变化率与幅度测算将在周期启动后更新；请下拉刷新获取最新油价，最终结果以国家发改委公告为准。")
-                .font(.system(size: 12))
-                .lineSpacing(4)
-                .foregroundColor(AppColor.sub)
+            if isLoading || !hasLoaded {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("正在并发抓取多个公开数据源的最新测算…")
+                        .font(.system(size: 12))
+                        .foregroundColor(AppColor.sub)
+                }
+            } else {
+                Text("暂未获取到当前窗口的机构测算数据，请检查网络后下拉刷新重试；App 会自动切换多个预测源。")
+                    .font(.system(size: 12))
+                    .lineSpacing(4)
+                    .foregroundColor(AppColor.sub)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .darkCard()
-        .onReceive(countdownTimer) { date in
-            now = date
+    }
+
+    private func predictedPriceColumn(fuel: ForecastFuelEstimate, tone: Color) -> some View {
+        let current = region.price(fuel.key)
+        return VStack(spacing: 3) {
+            Text(fuel.name)
+                .font(.system(size: 10))
+                .foregroundColor(AppColor.sub)
+            Text(current > 0 ? "¥\((current + fuel.value).priceText)" : "—")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(tone)
+            Text(current > 0 ? "现价 ¥\(current.priceText)" : "暂无现价")
+                .font(.system(size: 9))
+                .foregroundColor(AppColor.sub)
         }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func tonValueText(_ signed: Double?) -> String {
+        guard let v = signed else { return "待定" }
+        if abs(v) < 0.5 { return "0" }
+        return String(format: "%+.0f", v)
+    }
+
+    private func metricCell(title: String, value: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.system(size: 10))
+                .foregroundColor(AppColor.sub)
+            Text(value)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func shortDate(_ raw: String) -> String {
+        let parts = raw.prefix(10).split(separator: "-")
+        guard parts.count == 3, let m = Int(parts[1]), let d = Int(parts[2]) else { return raw.isEmpty ? "—" : raw }
+        return "\(m)月\(d)日"
     }
 }
 

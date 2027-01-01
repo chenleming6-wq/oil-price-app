@@ -10,6 +10,7 @@ struct ForecastView: View {
     @State private var bellOn = false
     @State private var isRefreshing = false
     @State private var hud: HUDMessage?
+    @State private var pullHold = PullHoldProgress(isHolding: false, remaining: 3.0)
 
     private let filters = ["全部", "上调", "下调", "搁浅"]
 
@@ -48,6 +49,26 @@ struct ForecastView: View {
                 }
                 await work.value
             }
+            if pullHold.isHolding {
+                VStack {
+                    VStack(spacing: 7) {
+                        Text(String(format: "继续按住 %.1f 秒获取最新", pullHold.remaining))
+                            .font(.system(size: 13, weight: .semibold))
+                        ProgressView(value: max(0, 3.0 - pullHold.remaining), total: 3.0)
+                            .progressViewStyle(LinearProgressViewStyle(tint: AppColor.orange))
+                            .frame(width: 170)
+                    }
+                    .foregroundColor(AppColor.text)
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 20)
+                    .darkCard()
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 6)
+                .allowsHitTesting(false)
+                .transition(.opacity)
+                .zIndex(12)
+            }
             if let hud {
                 ForecastHUDView(message: hud)
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
@@ -74,6 +95,14 @@ struct ForecastView: View {
                 region: liveRegion,
                 isLoading: isRefreshing,
                 hasLoaded: hasCompletedInitialLoad
+            )
+            .background(
+                PullHoldRefreshProbe(
+                    onProgress: { p in pullHold = p },
+                    onTrigger: {
+                        Task { await refresh(showHUD: true, forceNetwork: true) }
+                    }
+                )
             )
             sectionHeader
             ForEach(filteredRounds) { round in
@@ -107,7 +136,7 @@ struct ForecastView: View {
             Text("\(counts.up)涨 \(counts.down)跌 \(counts.flat)搁浅 · 来源：国家发改委公告（标准品每吨调整额）")
                 .font(.system(size: 11))
                 .foregroundColor(AppColor.orangeLight)
-            Text("调价周期 10 个工作日，生效时间为调价日当天 24:00；每次进入或下拉自动同步最新官方轮次。")
+            Text("调价周期 10 个工作日，生效时间为调价日当天 24:00；缓存 8 小时内直接读取不联网，下拉按住 3 秒强制获取最新。")
                 .font(.system(size: 11))
                 .lineSpacing(3)
                 .foregroundColor(AppColor.sub)
@@ -141,7 +170,7 @@ struct ForecastView: View {
     }
 
     @MainActor
-    private func refresh(showHUD: Bool = false) async {
+    private func refresh(showHUD: Bool = false, forceNetwork: Bool = false) async {
         guard !isRefreshing else { return }
         isRefreshing = true
         defer {
@@ -150,13 +179,26 @@ struct ForecastView: View {
         }
         let province = liveRegion.name
 
+        if !forceNetwork, let cached = RefreshCacheStore.fresh(for: province) {
+            liveRegion = RefreshCacheStore.mergedRegion(
+                from: liveRegion, quote: cached.quote,
+                updateDate: "缓存 " + RefreshCacheStore.clockText(cached.savedAt)
+            )
+            if let f = cached.forecast { liveForecast = f }
+            rounds = OfficialHistoryService.mergedRounds(for: liveRegion, online: OfficialHistoryService.cached())
+            if showHUD { presentHUD(success: true, customText: "已读8h内缓存") }
+            return
+        }
+
         // 预测、现价、官方历史轮次三路并发联网
         async let forecastResult = ForecastService.fetch(province: province)
         async let officialResult = OfficialHistoryService.fetch()
 
         var priceOK = false
+        var fetchedQuote: OilPriceQuote? = nil
         do {
             let quote = try await OilPriceService.fetchPrice(province: province)
+            fetchedQuote = quote
             let keyToValue: [String: Double?] = [
                 "92": quote.p92, "95": quote.p95, "98": quote.p98, "0": quote.p0
             ]
@@ -202,12 +244,18 @@ struct ForecastView: View {
         liveForecast = fetchedForecast
         onlineOfficial = fetchedOfficial
         rounds = OfficialHistoryService.mergedRounds(for: liveRegion, online: fetchedOfficial)
-        if showHUD { presentHUD(success: priceOK || fetchedForecast != nil) }
+        if let q = fetchedQuote {
+            RefreshCacheStore.save(quote: q, forecast: fetchedForecast, for: province)
+        }
+        if showHUD {
+            presentHUD(success: priceOK || fetchedForecast != nil,
+                       customText: priceOK || fetchedForecast != nil ? "最新数据已更新" : nil)
+        }
     }
 
     @MainActor
-    private func presentHUD(success: Bool) {
-        let msg = HUDMessage(success: success, text: success ? "刷新成功" : "刷新失败")
+    private func presentHUD(success: Bool, customText: String? = nil) {
+        let msg = HUDMessage(success: success, text: customText ?? (success ? "刷新成功" : "刷新失败"))
         withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
             hud = msg
         }
@@ -870,7 +918,7 @@ private struct LiveForecastCard: View {
                         .foregroundColor(AppColor.sub)
                 }
             } else {
-                Text("暂未获取到当前窗口的机构测算数据，请检查网络后下拉刷新重试；App 会自动切换多个预测源。")
+                Text("暂未获取到当前窗口的机构测算数据，下拉并按住 3 秒强制重试；App 会自动切换多个预测源。")
                     .font(.system(size: 12))
                     .lineSpacing(4)
                     .foregroundColor(AppColor.sub)

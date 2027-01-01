@@ -3,7 +3,7 @@ import SwiftUI
 /// 版本信息：统一从 App 包 Info.plist 读取，不再写死 1.0
 enum AppVersion {
     static var marketing: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.2"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.3"
     }
 
     static var build: String {
@@ -35,6 +35,17 @@ struct ReleaseNote: Identifiable {
 
 enum ReleaseHistory {
     static let all: [ReleaseNote] = [
+        ReleaseNote(
+            version: "1.3.3",
+            date: "2027-01-01",
+            title: "8 小时缓存与下拉按住 3 秒强刷",
+            items: [
+                "现价与机构测算缓存保留 8 小时：打开、回前台、切省、普通下拉松手在有效期内直接读缓存不联网，右上角显示「缓存 HH:mm」",
+                "下拉并按住不松手满 3 秒触发强制联网获取最新数据：顶部浮层实时显示剩余秒数进度条，松手提前则取消",
+                "缓存随调价窗口自动失效（跨窗口即使未满 8 小时也会重新联网），离线兜底旧数据不重置 8 小时计时",
+                "首页与预测页同步应用该缓存与手势规则；普通松手触发时提示「已读8h内缓存」"
+            ]
+        ),
         ReleaseNote(
             version: "1.3.2",
             date: "2027-01-01",

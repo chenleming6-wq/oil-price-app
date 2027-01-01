@@ -33,6 +33,8 @@ struct PriceHomeView: View {
     @State private var priceSourceText = "数据来源：正在联网获取最新油价…"
     @State private var lastRefreshAt: Date = .distantPast
     @State private var refreshGeneration = 0
+    @State private var isCacheReadout = false
+    @State private var pullHold = PullHoldProgress(isHolding: false, remaining: 3.0)
 
     /// 默认地区（手动选择后持久化）
     @AppStorage("defaultRegionName") private var defaultRegionName = "湖南"
@@ -55,11 +57,20 @@ struct PriceHomeView: View {
                             HeroCard(region: region, forecastText: forecastText,
                                      liveForecast: liveForecast,
                                      refreshStatus: refreshStatus, refreshTime: refreshTime,
+                                     isCacheReadout: isCacheReadout,
                                      isLocating: locator.state == .locating,
                                      locateHint: locateHint,
                                      onRegion: { showRegionSheet = true },
                                      onLocate: { startLocate() },
                                      onNext: { showForecast = true })
+                            .background(
+                                PullHoldRefreshProbe(
+                                    onProgress: { p in pullHold = p },
+                                    onTrigger: {
+                                        Task { await refresh(showHUD: true, forceNetwork: true) }
+                                    }
+                                )
+                            )
 
                             HStack(spacing: 0) {
                                 PriceTabButton(title: "油价详情", active: tab == .detail) { tab = .detail }
@@ -95,12 +106,37 @@ struct PriceHomeView: View {
                     .modifier(AlwaysBounceVertical())
                 }
 
+                if pullHold.isHolding {
+                    VStack {
+                        VStack(spacing: 7) {
+                            Text(String(format: "继续按住 %.1f 秒获取最新", pullHold.remaining))
+                                .font(.system(size: 13, weight: .semibold))
+                            ProgressView(value: max(0, 3.0 - pullHold.remaining), total: 3.0)
+                                .progressViewStyle(LinearProgressViewStyle(tint: AppColor.orange))
+                                .frame(width: 170)
+                            Text("现在松手将直接读取缓存")
+                                .font(.system(size: 10))
+                                .foregroundColor(AppColor.sub)
+                        }
+                        .foregroundColor(AppColor.text)
+                        .padding(.vertical, 12)
+                        .padding(.horizontal, 20)
+                        .darkCard()
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.top, 6)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                    .zIndex(12)
+                }
+
                 if let hud {
                     RefreshHUDView(message: hud)
                         .transition(.opacity.combined(with: .scale(scale: 0.92)))
                         .zIndex(10)
                 }
             }
+            .compatAnimation(.easeInOut(duration: 0.15), value: pullHold.isHolding)
             .compatAnimation(.spring(response: 0.28, dampingFraction: 0.82), value: hud)
             .compatTask { await refresh() }
             .onAppear {
@@ -211,63 +247,48 @@ struct PriceHomeView: View {
         }
     }
 
+    /// 普通刷新（打开/回前台/普通下拉松手）优先读 8 小时内缓存，不联网；
+    /// 只有下拉按住满 3 秒（forceNetwork=true）才强制联网获取最新数据并刷新缓存。
     @MainActor
-    private func refresh(showHUD: Bool = false) async {
+    private func refresh(showHUD: Bool = false, forceNetwork: Bool = false) async {
         let targetName = region.name
+        lastRefreshAt = Date()
+
+        if !forceNetwork, let cached = RefreshCacheStore.fresh(for: targetName) {
+            refreshGeneration += 1
+            let clock = RefreshCacheStore.clockText(cached.savedAt)
+            region = RefreshCacheStore.mergedRegion(
+                from: region, quote: cached.quote, updateDate: "缓存 " + clock
+            )
+            if let f = cached.forecast {
+                liveForecast = f
+                forecastText = f.homeSummaryText
+            }
+            refreshTime = clock
+            refreshStatus = .success
+            isCacheReadout = true
+            if showHUD { presentHUD(success: true, customText: "已读8h内缓存") }
+            return
+        }
+
         refreshGeneration += 1
         let generation = refreshGeneration
         refreshStatus = .loading
-        lastRefreshAt = Date()
+        isCacheReadout = false
 
-        // 机构预测与现价并发联网，互不相等阻塞；预测结果一到立即展示
         let forecastTask = Task { await ForecastService.fetch(province: targetName) }
+        var networkQuote: OilPriceQuote? = nil
 
         do {
-            // 多源自动换源：QQSUU / xxapi / 金投网 / 汽车之家，均带新鲜度校验与缓存兜底
             let quote = try await OilPriceService.fetchPrice(province: targetName)
             guard generation == refreshGeneration, region.name == targetName else { return }
-
-            let keyToValue: [String: Double?] = [
-                "92": quote.p92,
-                "95": quote.p95,
-                "98": quote.p98,
-                "0": quote.p0
-            ]
-
-            let newPrices = region.prices.map { item -> FuelPrice in
-                guard let value = keyToValue[item.key] ?? nil else { return item }
-                return FuelPrice(key: item.key, name: item.name, price: value)
-            }
-            var newHistory = region.history
-            if !newHistory.isEmpty {
-                var last = newHistory[newHistory.count - 1]
-                for (key, idx) in [("92", 0), ("95", 1), ("98", 2), ("0", 3)] {
-                    if let value = keyToValue[key] ?? nil { last[idx] = value }
-                }
-                newHistory[newHistory.count - 1] = last
-            }
-
-            let formatter = DateFormatter()
-            formatter.dateFormat = "HH:mm"
-            refreshTime = formatter.string(from: Date())
-            let schedule = AdjustCalendar.current()
-            var newLastChanges = [region.lastChange("92"), region.lastChange("95"), region.lastChange("98"), region.lastChange("0")]
-            if let mem = ChangeMemory.values(for: targetName), mem.count == 4 {
-                newLastChanges = mem
-            }
-            for (index, value) in [quote.change92, quote.change95, quote.change98, quote.change0].enumerated() {
-                if let value = value { newLastChanges[index] = value }
-            }
-            let isCachedQuote = quote.source.contains("缓存")
+            networkQuote = quote
+            let nowClock = RefreshCacheStore.clockText(Date())
+            let isCachedQ = quote.source.contains("缓存")
             let dateLabel = quote.date ?? (quote.time.map { String($0.prefix(10)) } ?? "")
-            region = RegionPrices(
-                name: region.name,
-                prices: newPrices,
-                updateDate: isCachedQuote ? "缓存 \(dateLabel)" : "实时获取 " + refreshTime,
-                nextAdjust: schedule.nextAdjust,
-                remainDays: schedule.remainDays,
-                history: newHistory,
-                lastChanges: newLastChanges
+            region = RefreshCacheStore.mergedRegion(
+                from: region, quote: quote,
+                updateDate: isCachedQ ? "缓存 \(dateLabel)" : "实时获取 " + nowClock
             )
             refreshStatus = .success
 
@@ -281,8 +302,7 @@ struct PriceHomeView: View {
         } catch {
             guard generation == refreshGeneration, region.name == targetName else { return }
             refreshStatus = .failure
-            let reason = OilPriceService.describe(error)
-            priceSourceText = "· 现价更新失败（\(reason)），展示最近一次数据"
+            priceSourceText = "· 现价更新失败（\(OilPriceService.describe(error))），展示最近一次数据"
         }
 
         let forecastResult = await forecastTask.value
@@ -290,18 +310,26 @@ struct PriceHomeView: View {
         if let f = forecastResult {
             liveForecast = f
             forecastText = f.homeSummaryText
-            if showHUD { presentHUD(success: true) }
         } else {
             liveForecast = nil
-            forecastText = "暂未获取到本轮机构测算，请下拉刷新重试；最终调价以国家发改委公告为准。"
-            if showHUD { presentHUD(success: refreshStatus == .success) }
+            forecastText = "暂未获取到本轮机构测算，下拉并按住 3 秒可重试；最终调价以国家发改委公告为准。"
+        }
+
+        refreshTime = RefreshCacheStore.clockText(Date())
+        if let q = networkQuote {
+            RefreshCacheStore.save(quote: q, forecast: liveForecast, for: targetName)
+            isCacheReadout = false
+        }
+        if showHUD {
+            presentHUD(success: refreshStatus == .success && forecastResult != nil,
+                       customText: refreshStatus == .success ? "最新数据已更新" : nil)
         }
     }
 
     /// 弹出刷新结果 HUD，1.6 秒后自动消失
     @MainActor
-    private func presentHUD(success: Bool) {
-        let msg = HUDMessage(success: success, text: success ? "刷新成功" : "刷新失败")
+    private func presentHUD(success: Bool, customText: String? = nil) {
+        let msg = HUDMessage(success: success, text: customText ?? (success ? "刷新成功" : "刷新失败"))
         withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
             hud = msg
         }
@@ -402,6 +430,7 @@ private struct HeroCard: View {
     let liveForecast: LiveForecast?
     let refreshStatus: RefreshStatus
     let refreshTime: String
+    let isCacheReadout: Bool
     let isLocating: Bool
     let locateHint: String
     let onRegion: () -> Void
@@ -483,10 +512,10 @@ private struct HeroCard: View {
                         ProgressView()
                             .progressViewStyle(CircularProgressViewStyle(tint: AppColor.onHero))
                             .scaleEffect(0.6)
-                        Text("刷新中…")
+                        Text("获取最新中…")
                     } else if refreshStatus == .success {
-                        Image(systemName: "checkmark.circle.fill")
-                        Text("刷新成功 \(refreshTime)")
+                        Image(systemName: isCacheReadout ? "clock.fill" : "checkmark.circle.fill")
+                        Text(isCacheReadout ? "缓存 \(refreshTime)" : "刷新成功 \(refreshTime)")
                     } else if refreshStatus == .failure {
                         Image(systemName: "exclamationmark.circle.fill")
                         Text("刷新失败")

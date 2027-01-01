@@ -3,7 +3,7 @@ import SwiftUI
 /// 版本信息：统一从 App 包 Info.plist 读取，不再写死 1.0
 enum AppVersion {
     static var marketing: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.1"
     }
 
     static var build: String {
@@ -35,6 +35,16 @@ struct ReleaseNote: Identifiable {
 
 enum ReleaseHistory {
     static let all: [ReleaseNote] = [
+        ReleaseNote(
+            version: "1.3.1",
+            date: "2027-01-01",
+            title: "修复启动联网后闪退",
+            items: [
+                "紧急修复 1.3.0 联网获取预测数据后正则捕获分组下标越界导致的闪退问题",
+                "为全部正则分组解析与本地历史数组访问补充下标数量保护，异常数据不再引发崩溃",
+                "完整保留 1.3.0 的实时多源机构测算、多源现价互备与自动刷新能力"
+            ]
+        ),
         ReleaseNote(
             version: "1.3.0",
             date: "2027-01-01",

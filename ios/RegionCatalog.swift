@@ -34,7 +34,7 @@ enum RegionCatalog {
             return FuelPrice(key: item.key, name: item.name, price: value)
         }
         var history = base.history
-        if !history.isEmpty {
+        if !history.isEmpty, history[history.count - 1].count >= 4 {
             var last = history[history.count - 1]
             for (key, idx) in [("92", 0), ("95", 1), ("98", 2), ("0", 3)] {
                 if let value = values[key] ?? nil, value > 0 { last[idx] = value }

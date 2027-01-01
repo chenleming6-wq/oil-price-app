@@ -532,17 +532,18 @@ enum ForecastService {
     private static func parseForecastCore(in rawText: String, now: Date) -> ForecastCore? {
         let text = stripHTML(rawText).replacingOccurrences(of: #"\s+"#, with: "", options: .regularExpression)
         // 1. 方向：优先匹配「预计上调/下调…元/吨」（注意某些源括号里涨跌词有误，只认主句）
-        if let m = firstMatchGroups(in: text, pattern: #"预计(上调|下调|上涨|下跌)(?:油价)?(\d+(?:\.\d+)?)元/吨"#) {
-            let word = m[1]
+        // firstMatchGroups 返回纯捕获分组数组：m[0] 为第 1 组、m[1] 为第 2 组
+        if let m = firstMatchGroups(in: text, pattern: #"预计(上调|下调|上涨|下跌)(?:油价)?(\d+(?:\.\d+)?)元/吨"#), m.count >= 2 {
+            let word = m[0]
             let dir = (word == "下调" || word == "下跌") ? "下调" : "上调"
-            let ton = Double(m[2])
+            let ton = Double(m[1])
             let (lo, hi) = parseLiterRange(in: text)
             return ForecastCore(direction: dir, ton: ton, literMin: lo, literMax: hi)
         }
         // 2. 标题简写：「油价预计上调40元/吨」
-        if let m = firstMatchGroups(in: text, pattern: #"预计(上调|下调)(\d+(?:\.\d+)?)元/吨"#) {
+        if let m = firstMatchGroups(in: text, pattern: #"预计(上调|下调)(\d+(?:\.\d+)?)元/吨"#), m.count >= 2 {
             let (lo, hi) = parseLiterRange(in: text)
-            return ForecastCore(direction: m[1] == "下调" ? "下调" : "上调", ton: Double(m[2]), literMin: lo, literMax: hi)
+            return ForecastCore(direction: m[0] == "下调" ? "下调" : "上调", ton: Double(m[1]), literMin: lo, literMax: hi)
         }
         // 3. 搁浅写法
         if text.range(of: #"预计(搁浅|不调整|不作调整)"#, options: .regularExpression) != nil
@@ -563,8 +564,8 @@ enum ForecastService {
 
     private static func parseLiterRange(in text: String) -> (Double?, Double?) {
         // 匹配括号内或紧跟的 X元/升-Y元/升（忽略中间夹杂的「上涨/下跌」字样，方向由主句决定）
-        if let m = firstMatchGroups(in: text, pattern: #"(\d+(?:\.\d+)?)元/升[-~～至](?:上涨|下跌|上调|下调)?(\d+(?:\.\d+)?)元/升"#) {
-            return (Double(m[1]), Double(m[2]))
+        if let m = firstMatchGroups(in: text, pattern: #"(\d+(?:\.\d+)?)元/升[-~～至](?:上涨|下跌|上调|下调)?(\d+(?:\.\d+)?)元/升"#), m.count >= 2 {
+            return (Double(m[0]), Double(m[1]))
         }
         if let single = firstDouble(in: text, pattern: #"(\d+\.\d+)元/升"#), single > 0 {
             return (single, single)
@@ -580,15 +581,15 @@ enum ForecastService {
         let nowMonth = calendar.component(.month, from: now)
 
         // 带完整年份：2027年1月8日24时
-        if let m = firstMatchGroups(in: text, pattern: #"(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*24\s*(?:时|:00)"#) {
-            if let y = Int(m[1]), let mo = Int(m[2]), let d = Int(m[3]), let date = calendar.date(from: DateComponents(year: y, month: mo, day: d)) {
+        if let m = firstMatchGroups(in: text, pattern: #"(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*24\s*(?:时|:00)"#), m.count >= 3 {
+            if let y = Int(m[0]), let mo = Int(m[1]), let d = Int(m[2]), let date = calendar.date(from: DateComponents(year: y, month: mo, day: d)) {
                 return dayFormatter.string(from: date)
             }
         }
         // 无年份：下次油价1月8日24时 / 将于1月8日24时
-        if let m = firstMatchGroups(in: text, pattern: #"(?:下次油价|窗口将于|窗口时间.*?)(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*24\s*(?:时|:00)"#)
-            ?? firstMatchGroups(in: text, pattern: #"(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*24\s*时\s*调整"#) {
-            if let mo = Int(m[1]), let d = Int(m[2]) {
+        if let m = (firstMatchGroups(in: text, pattern: #"(?:下次油价|窗口将于|窗口时间.*?)(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*24\s*(?:时|:00)"#)
+            ?? firstMatchGroups(in: text, pattern: #"(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*24\s*时\s*调整"#)), m.count >= 2 {
+            if let mo = Int(m[0]), let d = Int(m[1]) {
                 var year = nowYear
                 // 跨年后当月份很小、窗口月份为 12（或相差超过半年）时，年份取上一年/下一年合理推断
                 if nowMonth <= 3 && mo >= 10 { year = nowYear - 1 }
@@ -676,6 +677,7 @@ enum ForecastService {
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// 返回匹配到的捕获分组列表（每组数组下标 0 对应正则第 1 个捕获组，不含完整匹配）
     private static func matches(in text: String, pattern: String) -> [[String]] {
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators]) else { return [] }
         let range = NSRange(text.startIndex..., in: text)

@@ -3,7 +3,7 @@ import SwiftUI
 /// 版本信息：统一从 App 包 Info.plist 读取，不再写死 1.0
 enum AppVersion {
     static var marketing: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.1"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.2"
     }
 
     static var build: String {
@@ -35,6 +35,14 @@ struct ReleaseNote: Identifiable {
 
 enum ReleaseHistory {
     static let all: [ReleaseNote] = [
+        ReleaseNote(
+            version: "1.3.2",
+            date: "2027-01-01",
+            title: "精简首页说明文案",
+            items: [
+                "首页油价详情下方「说明」卡片去掉现价来源、备用源切换等冗余说明文字，只保留生效时间与调价周期"
+            ]
+        ),
         ReleaseNote(
             version: "1.3.1",
             date: "2027-01-01",

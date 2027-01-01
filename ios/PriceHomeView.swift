@@ -680,9 +680,6 @@ private struct DetailView: View {
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text("· 本轮价格生效时间：\(AdjustCalendar.lastPassedWindowText())")
-                    Text(priceSourceText)
-                    Text("· 备用源自动切换：QQSUU / xxapi / 金投网 / 汽车之家（均校验本轮新鲜度）")
-                    Text("· 实际价格以加油站公示价格为准")
                     Text("· 油价调整周期为 10 个工作日")
                 }
                 .font(.system(size: 12))

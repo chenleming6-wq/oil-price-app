@@ -3,7 +3,7 @@ import SwiftUI
 /// 版本信息：统一从 App 包 Info.plist 读取，不再写死 1.0
 enum AppVersion {
     static var marketing: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.3"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.4"
     }
 
     static var build: String {
@@ -35,6 +35,15 @@ struct ReleaseNote: Identifiable {
 
 enum ReleaseHistory {
     static let all: [ReleaseNote] = [
+        ReleaseNote(
+            version: "1.3.4",
+            date: "2027-01-01",
+            title: "超 8 小时自动联网更新",
+            items: [
+                "新增前台定时检查：App 一直开着停留超过 8 小时，也会自动联网获取最新现价与机构测算并重新计时",
+                "切回前台时若缓存已超过 8 小时或跨调价窗口，立即自动联网更新；未满 8 小时仍优先读缓存"
+            ]
+        ),
         ReleaseNote(
             version: "1.3.3",
             date: "2027-01-01",

@@ -35,6 +35,7 @@ struct PriceHomeView: View {
     @State private var refreshGeneration = 0
     @State private var isCacheReadout = false
     @State private var pullHold = PullHoldProgress(isHolding: false, remaining: 3.0)
+    private let cacheExpiryTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
     /// 默认地区（手动选择后持久化）
     @AppStorage("defaultRegionName") private var defaultRegionName = "湖南"
@@ -146,9 +147,18 @@ struct PriceHomeView: View {
                     startLocate()
                 }
             }
-            // App 回到前台时若距上次刷新超过 60 秒，自动联网刷新现价与机构测算
+            // App 回到前台时：若缓存已超过 8 小时或窗口变更立即自动联网；否则超 60 秒只检查缓存不强制联网
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-                guard Date().timeIntervalSince(lastRefreshAt) > 60 else { return }
+                if !RefreshCacheStore.isExpired(for: region.name) {
+                    guard Date().timeIntervalSince(lastRefreshAt) > 60 else { return }
+                }
+                Task { await refresh() }
+            }
+            // App 一直停留前台时：每 30 秒检查一次缓存，满 8 小时自动获取最新数据并重新计时
+            .onReceive(cacheExpiryTimer) { _ in
+                guard refreshStatus != .loading else { return }
+                guard RefreshCacheStore.isExpired(for: region.name) else { return }
+                guard Date().timeIntervalSince(lastRefreshAt) >= 60 else { return }
                 Task { await refresh() }
             }
             .navigationTitle(region.name)

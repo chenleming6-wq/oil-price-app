@@ -11,6 +11,8 @@ struct ForecastView: View {
     @State private var isRefreshing = false
     @State private var hud: HUDMessage?
     @State private var pullHold = PullHoldProgress(isHolding: false, remaining: 3.0)
+    @State private var lastRefreshAt: Date = .distantPast
+    private let cacheExpiryTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
     private let filters = ["全部", "上调", "下调", "搁浅"]
 
@@ -84,6 +86,12 @@ struct ForecastView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             guard !isRefreshing else { return }
+            Task { await refresh() }
+        }
+        .onReceive(cacheExpiryTimer) { _ in
+            guard !isRefreshing else { return }
+            guard RefreshCacheStore.isExpired(for: liveRegion.name) else { return }
+            guard Date().timeIntervalSince(lastRefreshAt) >= 60 else { return }
             Task { await refresh() }
         }
     }
@@ -178,6 +186,7 @@ struct ForecastView: View {
             hasCompletedInitialLoad = true
         }
         let province = liveRegion.name
+        lastRefreshAt = Date()
 
         if !forceNetwork, let cached = RefreshCacheStore.fresh(for: province) {
             liveRegion = RefreshCacheStore.mergedRegion(

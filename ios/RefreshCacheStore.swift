@@ -48,6 +48,11 @@ enum RefreshCacheStore {
         }
     }
 
+    /// 缓存是否已超过 8 小时或已跨调价窗口（此时需要自动联网获取最新数据）
+    static func isExpired(for province: String, now: Date = Date()) -> Bool {
+        fresh(for: province, now: now) == nil
+    }
+
     static func clockText(_ date: Date) -> String {
         let f = DateFormatter()
         f.dateFormat = "HH:mm"

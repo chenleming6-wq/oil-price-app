@@ -768,57 +768,62 @@ private struct LiveForecastCard: View {
             .background(AppColor.chip)
             .cornerRadius(12)
 
-            // 机构测算说明原文
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 5) {
-                    Image(systemName: "quote.opening")
-                        .font(.system(size: 11))
-                    Text("机构测算说明")
-                        .font(.system(size: 12, weight: .semibold))
-                }
-                .foregroundColor(AppColor.orangeLight)
-                Text(item.summary)
-                    .font(.system(size: 12))
-                    .lineSpacing(4)
-                    .foregroundColor(AppColor.body)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(tone.opacity(0.08))
-            .cornerRadius(10)
-
-            // 多机构测算口径对比
-            if !item.alternatives.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("多来源测算交叉对比")
+            // 说明原文与多来源对比合为一组（控制外层 VStack 子视图数量不超过 10）
+            VStack(alignment: .leading, spacing: 10) {
+                // 机构测算说明原文
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "quote.opening")
+                            .font(.system(size: 11))
+                        Text("机构测算说明")
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(AppColor.text)
-                        Spacer()
-                        Text("口径不同供参考")
-                            .font(.system(size: 10))
-                            .foregroundColor(AppColor.sub)
                     }
-                    ForEach(item.alternatives) { brief in
-                        HStack(alignment: .center, spacing: 8) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(brief.sourceName)
-                                    .font(.system(size: 11, weight: .medium))
-                                    .foregroundColor(AppColor.text)
-                                Text(brief.sourceDate)
-                                    .font(.system(size: 10))
-                                    .foregroundColor(AppColor.sub)
-                            }
-                            Spacer(minLength: 4)
-                            Text(brief.summaryText)
+                    .foregroundColor(AppColor.orangeLight)
+                    Text(item.summary)
+                        .font(.system(size: 12))
+                        .lineSpacing(4)
+                        .foregroundColor(AppColor.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(tone.opacity(0.08))
+                .cornerRadius(10)
+
+                // 多机构测算口径对比
+                if !item.alternatives.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("多来源测算交叉对比")
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(brief.direction == "下调" ? AppColor.down : (brief.direction == "搁浅" ? AppColor.sub : AppColor.up))
-                                .multilineTextAlignment(.trailing)
+                                .foregroundColor(AppColor.text)
+                            Spacer()
+                            Text("口径不同供参考")
+                                .font(.system(size: 10))
+                                .foregroundColor(AppColor.sub)
                         }
-                        .padding(.vertical, 4)
-                        if brief.id != item.alternatives.last?.id {
-                            Divider().background(AppColor.line)
+                        ForEach(item.alternatives) { brief in
+                            VStack(spacing: 0) {
+                                HStack(alignment: .center, spacing: 8) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(brief.sourceName)
+                                            .font(.system(size: 11, weight: .medium))
+                                            .foregroundColor(AppColor.text)
+                                        Text(brief.sourceDate)
+                                            .font(.system(size: 10))
+                                            .foregroundColor(AppColor.sub)
+                                    }
+                                    Spacer(minLength: 4)
+                                    Text(brief.summaryText)
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(brief.direction == "下调" ? AppColor.down : (brief.direction == "搁浅" ? AppColor.sub : AppColor.up))
+                                        .multilineTextAlignment(.trailing)
+                                }
+                                .padding(.vertical, 4)
+                                if brief.id != item.alternatives.last?.id {
+                                    Divider().background(AppColor.line)
+                                }
+                            }
                         }
                     }
                 }

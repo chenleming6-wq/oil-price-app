@@ -747,8 +747,9 @@ enum OfficialHistoryService {
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 10)
         req.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1", forHTTPHeaderField: "User-Agent")
         req.setValue("text/html,*/*", forHTTPHeaderField: "Accept")
+        let request = req
         do {
-            let task = Task { try await URLSession.shared.data(for: req) }
+            let task = Task { try await URLSession.shared.data(for: request) }
             let (data, response) = try await task.value
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { return cached() }
             let html = String(decoding: data, as: UTF8.self)
